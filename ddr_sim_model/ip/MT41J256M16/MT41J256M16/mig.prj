@@ -1,0 +1,167 @@
+﻿<?xml version="1.0" encoding="UTF-8" standalone="no" ?>
+<Project NoOfControllers="1">
+
+  <ModuleName>MT41J256M16</ModuleName>
+
+  <dci_inouts_inputs>1</dci_inouts_inputs>
+
+  <dci_inputs>1</dci_inputs>
+
+  <Debug_En>OFF</Debug_En>
+
+  <DataDepth_En>1024</DataDepth_En>
+
+  <LowPower_En>ON</LowPower_En>
+
+  <XADC_En>Disabled</XADC_En>
+
+  <TargetFPGA>xc7vx690t-ffg1761/-2</TargetFPGA>
+
+  <Version>4.2</Version>
+
+  <SystemClock>No Buffer</SystemClock>
+
+  <ReferenceClock>Use System Clock</ReferenceClock>
+
+  <SysResetPolarity>ACTIVE LOW</SysResetPolarity>
+
+  <BankSelectionFlag>FALSE</BankSelectionFlag>
+
+  <InternalVref>0</InternalVref>
+
+  <dci_hr_inouts_inputs>50 Ohms</dci_hr_inouts_inputs>
+
+  <dci_cascade>0</dci_cascade>
+
+  <Controller number="0">
+    <MemoryDevice>DDR3_SDRAM/Components/MT41J256m16XX-125</MemoryDevice>
+    <TimePeriod>2000</TimePeriod>
+    <VccAuxIO>1.8V</VccAuxIO>
+    <PHYRatio>4:1</PHYRatio>
+    <InputClkFreq>200</InputClkFreq>
+    <UIExtraClocks>0</UIExtraClocks>
+    <MMCM_VCO>1000</MMCM_VCO>
+    <MMCMClkOut0> 1.000</MMCMClkOut0>
+    <MMCMClkOut1>1</MMCMClkOut1>
+    <MMCMClkOut2>1</MMCMClkOut2>
+    <MMCMClkOut3>1</MMCMClkOut3>
+    <MMCMClkOut4>1</MMCMClkOut4>
+    <DataWidth>32</DataWidth>
+    <DeepMemory>1</DeepMemory>
+    <DataMask>1</DataMask>
+    <ECC>Disabled</ECC>
+    <Ordering>Normal</Ordering>
+    <BankMachineCnt>4</BankMachineCnt>
+    <CustomPart>FALSE</CustomPart>
+    <NewPartName></NewPartName>
+    <RowAddress>15</RowAddress>
+    <ColAddress>10</ColAddress>
+    <BankAddress>3</BankAddress>
+    <MemoryVoltage>1.5V</MemoryVoltage>
+    <UserMemoryAddressMap>ROW_BANK_COLUMN</UserMemoryAddressMap>
+    <PinSelection>
+      <Pin IN_TERM="" IOSTANDARD="SSTL15" PADName="AU34" SLEW="" VCCAUX_IO="HIGH" name="ddr3_addr[0]"/>
+      <Pin IN_TERM="" IOSTANDARD="SSTL15" PADName="AV34" SLEW="" VCCAUX_IO="HIGH" name="ddr3_addr[10]"/>
+      <Pin IN_TERM="" IOSTANDARD="SSTL15" PADName="AT35" SLEW="" VCCAUX_IO="HIGH" name="ddr3_addr[11]"/>
+      <Pin IN_TERM="" IOSTANDARD="SSTL15" PADName="AW33" SLEW="" VCCAUX_IO="HIGH" name="ddr3_addr[12]"/>
+      <Pin IN_TERM="" IOSTANDARD="SSTL15" PADName="BA31" SLEW="" VCCAUX_IO="HIGH" name="ddr3_addr[13]"/>
+      <Pin IN_TERM="" IOSTANDARD="SSTL15" PADName="AU36" SLEW="" VCCAUX_IO="HIGH" name="ddr3_addr[14]"/>
+      <Pin IN_TERM="" IOSTANDARD="SSTL15" PADName="AW32" SLEW="" VCCAUX_IO="HIGH" name="ddr3_addr[15]"/>
+      <Pin IN_TERM="" IOSTANDARD="SSTL15" PADName="AU32" SLEW="" VCCAUX_IO="HIGH" name="ddr3_addr[1]"/>
+      <Pin IN_TERM="" IOSTANDARD="SSTL15" PADName="AT34" SLEW="" VCCAUX_IO="HIGH" name="ddr3_addr[2]"/>
+      <Pin IN_TERM="" IOSTANDARD="SSTL15" PADName="AW36" SLEW="" VCCAUX_IO="HIGH" name="ddr3_addr[3]"/>
+      <Pin IN_TERM="" IOSTANDARD="SSTL15" PADName="AU33" SLEW="" VCCAUX_IO="HIGH" name="ddr3_addr[4]"/>
+      <Pin IN_TERM="" IOSTANDARD="SSTL15" PADName="BA36" SLEW="" VCCAUX_IO="HIGH" name="ddr3_addr[5]"/>
+      <Pin IN_TERM="" IOSTANDARD="SSTL15" PADName="AR34" SLEW="" VCCAUX_IO="HIGH" name="ddr3_addr[6]"/>
+      <Pin IN_TERM="" IOSTANDARD="SSTL15" PADName="BB36" SLEW="" VCCAUX_IO="HIGH" name="ddr3_addr[7]"/>
+      <Pin IN_TERM="" IOSTANDARD="SSTL15" PADName="AV33" SLEW="" VCCAUX_IO="HIGH" name="ddr3_addr[8]"/>
+      <Pin IN_TERM="" IOSTANDARD="SSTL15" PADName="BA32" SLEW="" VCCAUX_IO="HIGH" name="ddr3_addr[9]"/>
+      <Pin IN_TERM="" IOSTANDARD="SSTL15" PADName="AV36" SLEW="" VCCAUX_IO="HIGH" name="ddr3_ba[0]"/>
+      <Pin IN_TERM="" IOSTANDARD="SSTL15" PADName="AT32" SLEW="" VCCAUX_IO="HIGH" name="ddr3_ba[1]"/>
+      <Pin IN_TERM="" IOSTANDARD="SSTL15" PADName="BB33" SLEW="" VCCAUX_IO="HIGH" name="ddr3_ba[2]"/>
+      <Pin IN_TERM="" IOSTANDARD="SSTL15" PADName="AW35" SLEW="" VCCAUX_IO="HIGH" name="ddr3_cas_n"/>
+      <Pin IN_TERM="" IOSTANDARD="DIFF_SSTL15" PADName="BB34" SLEW="" VCCAUX_IO="HIGH" name="ddr3_ck_n[0]"/>
+      <Pin IN_TERM="" IOSTANDARD="DIFF_SSTL15" PADName="BA34" SLEW="" VCCAUX_IO="HIGH" name="ddr3_ck_p[0]"/>
+      <Pin IN_TERM="" IOSTANDARD="SSTL15" PADName="AW30" SLEW="" VCCAUX_IO="HIGH" name="ddr3_cke[0]"/>
+      <Pin IN_TERM="" IOSTANDARD="SSTL15" PADName="BA35" SLEW="" VCCAUX_IO="HIGH" name="ddr3_cs_n[0]"/>
+      <Pin IN_TERM="" IOSTANDARD="SSTL15" PADName="BB28" SLEW="" VCCAUX_IO="HIGH" name="ddr3_dm[0]"/>
+      <Pin IN_TERM="" IOSTANDARD="SSTL15" PADName="AW27" SLEW="" VCCAUX_IO="HIGH" name="ddr3_dm[1]"/>
+      <Pin IN_TERM="" IOSTANDARD="SSTL15" PADName="AL27" SLEW="" VCCAUX_IO="HIGH" name="ddr3_dm[2]"/>
+      <Pin IN_TERM="" IOSTANDARD="SSTL15" PADName="AP27" SLEW="" VCCAUX_IO="HIGH" name="ddr3_dm[3]"/>
+      <Pin IN_TERM="" IOSTANDARD="SSTL15_T_DCI" PADName="BB29" SLEW="" VCCAUX_IO="HIGH" name="ddr3_dq[0]"/>
+      <Pin IN_TERM="" IOSTANDARD="SSTL15_T_DCI" PADName="AW25" SLEW="" VCCAUX_IO="HIGH" name="ddr3_dq[10]"/>
+      <Pin IN_TERM="" IOSTANDARD="SSTL15_T_DCI" PADName="AT29" SLEW="" VCCAUX_IO="HIGH" name="ddr3_dq[11]"/>
+      <Pin IN_TERM="" IOSTANDARD="SSTL15_T_DCI" PADName="AW28" SLEW="" VCCAUX_IO="HIGH" name="ddr3_dq[12]"/>
+      <Pin IN_TERM="" IOSTANDARD="SSTL15_T_DCI" PADName="AR29" SLEW="" VCCAUX_IO="HIGH" name="ddr3_dq[13]"/>
+      <Pin IN_TERM="" IOSTANDARD="SSTL15_T_DCI" PADName="AW26" SLEW="" VCCAUX_IO="HIGH" name="ddr3_dq[14]"/>
+      <Pin IN_TERM="" IOSTANDARD="SSTL15_T_DCI" PADName="AU28" SLEW="" VCCAUX_IO="HIGH" name="ddr3_dq[15]"/>
+      <Pin IN_TERM="" IOSTANDARD="SSTL15_T_DCI" PADName="AJ26" SLEW="" VCCAUX_IO="HIGH" name="ddr3_dq[16]"/>
+      <Pin IN_TERM="" IOSTANDARD="SSTL15_T_DCI" PADName="AK27" SLEW="" VCCAUX_IO="HIGH" name="ddr3_dq[17]"/>
+      <Pin IN_TERM="" IOSTANDARD="SSTL15_T_DCI" PADName="AK24" SLEW="" VCCAUX_IO="HIGH" name="ddr3_dq[18]"/>
+      <Pin IN_TERM="" IOSTANDARD="SSTL15_T_DCI" PADName="AL25" SLEW="" VCCAUX_IO="HIGH" name="ddr3_dq[19]"/>
+      <Pin IN_TERM="" IOSTANDARD="SSTL15_T_DCI" PADName="BB27" SLEW="" VCCAUX_IO="HIGH" name="ddr3_dq[1]"/>
+      <Pin IN_TERM="" IOSTANDARD="SSTL15_T_DCI" PADName="AK25" SLEW="" VCCAUX_IO="HIGH" name="ddr3_dq[20]"/>
+      <Pin IN_TERM="" IOSTANDARD="SSTL15_T_DCI" PADName="AL26" SLEW="" VCCAUX_IO="HIGH" name="ddr3_dq[21]"/>
+      <Pin IN_TERM="" IOSTANDARD="SSTL15_T_DCI" PADName="AJ25" SLEW="" VCCAUX_IO="HIGH" name="ddr3_dq[22]"/>
+      <Pin IN_TERM="" IOSTANDARD="SSTL15_T_DCI" PADName="AM28" SLEW="" VCCAUX_IO="HIGH" name="ddr3_dq[23]"/>
+      <Pin IN_TERM="" IOSTANDARD="SSTL15_T_DCI" PADName="AR28" SLEW="" VCCAUX_IO="HIGH" name="ddr3_dq[24]"/>
+      <Pin IN_TERM="" IOSTANDARD="SSTL15_T_DCI" PADName="AT25" SLEW="" VCCAUX_IO="HIGH" name="ddr3_dq[25]"/>
+      <Pin IN_TERM="" IOSTANDARD="SSTL15_T_DCI" PADName="AT26" SLEW="" VCCAUX_IO="HIGH" name="ddr3_dq[26]"/>
+      <Pin IN_TERM="" IOSTANDARD="SSTL15_T_DCI" PADName="AP25" SLEW="" VCCAUX_IO="HIGH" name="ddr3_dq[27]"/>
+      <Pin IN_TERM="" IOSTANDARD="SSTL15_T_DCI" PADName="AR27" SLEW="" VCCAUX_IO="HIGH" name="ddr3_dq[28]"/>
+      <Pin IN_TERM="" IOSTANDARD="SSTL15_T_DCI" PADName="AN25" SLEW="" VCCAUX_IO="HIGH" name="ddr3_dq[29]"/>
+      <Pin IN_TERM="" IOSTANDARD="SSTL15_T_DCI" PADName="AU29" SLEW="" VCCAUX_IO="HIGH" name="ddr3_dq[2]"/>
+      <Pin IN_TERM="" IOSTANDARD="SSTL15_T_DCI" PADName="AT27" SLEW="" VCCAUX_IO="HIGH" name="ddr3_dq[30]"/>
+      <Pin IN_TERM="" IOSTANDARD="SSTL15_T_DCI" PADName="AR25" SLEW="" VCCAUX_IO="HIGH" name="ddr3_dq[31]"/>
+      <Pin IN_TERM="" IOSTANDARD="SSTL15_T_DCI" PADName="AY27" SLEW="" VCCAUX_IO="HIGH" name="ddr3_dq[3]"/>
+      <Pin IN_TERM="" IOSTANDARD="SSTL15_T_DCI" PADName="AY29" SLEW="" VCCAUX_IO="HIGH" name="ddr3_dq[4]"/>
+      <Pin IN_TERM="" IOSTANDARD="SSTL15_T_DCI" PADName="AY28" SLEW="" VCCAUX_IO="HIGH" name="ddr3_dq[5]"/>
+      <Pin IN_TERM="" IOSTANDARD="SSTL15_T_DCI" PADName="AV29" SLEW="" VCCAUX_IO="HIGH" name="ddr3_dq[6]"/>
+      <Pin IN_TERM="" IOSTANDARD="SSTL15_T_DCI" PADName="BB26" SLEW="" VCCAUX_IO="HIGH" name="ddr3_dq[7]"/>
+      <Pin IN_TERM="" IOSTANDARD="SSTL15_T_DCI" PADName="AU26" SLEW="" VCCAUX_IO="HIGH" name="ddr3_dq[8]"/>
+      <Pin IN_TERM="" IOSTANDARD="SSTL15_T_DCI" PADName="AV28" SLEW="" VCCAUX_IO="HIGH" name="ddr3_dq[9]"/>
+      <Pin IN_TERM="" IOSTANDARD="DIFF_SSTL15_T_DCI" PADName="BA27" SLEW="" VCCAUX_IO="HIGH" name="ddr3_dqs_n[0]"/>
+      <Pin IN_TERM="" IOSTANDARD="DIFF_SSTL15_T_DCI" PADName="AV26" SLEW="" VCCAUX_IO="HIGH" name="ddr3_dqs_n[1]"/>
+      <Pin IN_TERM="" IOSTANDARD="DIFF_SSTL15_T_DCI" PADName="AM27" SLEW="" VCCAUX_IO="HIGH" name="ddr3_dqs_n[2]"/>
+      <Pin IN_TERM="" IOSTANDARD="DIFF_SSTL15_T_DCI" PADName="AP28" SLEW="" VCCAUX_IO="HIGH" name="ddr3_dqs_n[3]"/>
+      <Pin IN_TERM="" IOSTANDARD="DIFF_SSTL15_T_DCI" PADName="BA26" SLEW="" VCCAUX_IO="HIGH" name="ddr3_dqs_p[0]"/>
+      <Pin IN_TERM="" IOSTANDARD="DIFF_SSTL15_T_DCI" PADName="AV25" SLEW="" VCCAUX_IO="HIGH" name="ddr3_dqs_p[1]"/>
+      <Pin IN_TERM="" IOSTANDARD="DIFF_SSTL15_T_DCI" PADName="AM26" SLEW="" VCCAUX_IO="HIGH" name="ddr3_dqs_p[2]"/>
+      <Pin IN_TERM="" IOSTANDARD="DIFF_SSTL15_T_DCI" PADName="AN28" SLEW="" VCCAUX_IO="HIGH" name="ddr3_dqs_p[3]"/>
+      <Pin IN_TERM="" IOSTANDARD="SSTL15" PADName="AY34" SLEW="" VCCAUX_IO="HIGH" name="ddr3_odt[0]"/>
+      <Pin IN_TERM="" IOSTANDARD="SSTL15" PADName="AT36" SLEW="" VCCAUX_IO="HIGH" name="ddr3_ras_n"/>
+      <Pin IN_TERM="" IOSTANDARD="LVCMOS15" PADName="AU27" SLEW="" VCCAUX_IO="HIGH" name="ddr3_reset_n"/>
+      <Pin IN_TERM="" IOSTANDARD="SSTL15" PADName="BB32" SLEW="" VCCAUX_IO="HIGH" name="ddr3_we_n"/>
+    </PinSelection>
+    <System_Control>
+      <Pin Bank="Select Bank" PADName="No connect" name="sys_rst"/>
+      <Pin Bank="Select Bank" PADName="No connect" name="init_calib_complete"/>
+      <Pin Bank="Select Bank" PADName="No connect" name="tg_compare_error"/>
+    </System_Control>
+    <TimingParameters>
+      <Parameters tcke="5" tfaw="40" tras="35" trcd="13.75" trefi="7.8" trfc="260" trp="13.75" trrd="7.5" trtp="7.5" twtr="7.5"/>
+    </TimingParameters>
+    <mrBurstLength name="Burst Length">8 - Fixed</mrBurstLength>
+    <mrBurstType name="Read Burst Type and Length">Sequential</mrBurstType>
+    <mrCasLatency name="CAS Latency">7</mrCasLatency>
+    <mrMode name="Mode">Normal</mrMode>
+    <mrDllReset name="DLL Reset">No</mrDllReset>
+    <mrPdMode name="DLL control for precharge PD">Slow Exit</mrPdMode>
+    <emrDllEnable name="DLL Enable">Enable</emrDllEnable>
+    <emrOutputDriveStrength name="Output Driver Impedance Control">RZQ/7</emrOutputDriveStrength>
+    <emrMirrorSelection name="Address Mirroring">Disable</emrMirrorSelection>
+    <emrCSSelection name="Controller Chip Select Pin">Enable</emrCSSelection>
+    <emrRTT name="RTT (nominal) - On Die Termination (ODT)">RZQ/4</emrRTT>
+    <emrPosted name="Additive Latency (AL)">0</emrPosted>
+    <emrOCD name="Write Leveling Enable">Disabled</emrOCD>
+    <emrDQS name="TDQS enable">Enabled</emrDQS>
+    <emrRDQS name="Qoff">Output Buffer Enabled</emrRDQS>
+    <mr2PartialArraySelfRefresh name="Partial-Array Self Refresh">Full Array</mr2PartialArraySelfRefresh>
+    <mr2CasWriteLatency name="CAS write latency">6</mr2CasWriteLatency>
+    <mr2AutoSelfRefresh name="Auto Self Refresh">Enabled</mr2AutoSelfRefresh>
+    <mr2SelfRefreshTempRange name="High Temparature Self Refresh Rate">Normal</mr2SelfRefreshTempRange>
+    <mr2RTTWR name="RTT_WR - Dynamic On Die Termination (ODT)">Dynamic ODT off</mr2RTTWR>
+    <PortInterface>NATIVE</PortInterface>
+  </Controller>
+
+</Project>

@@ -1,0 +1,20 @@
+#------------------------------------------------------------------------------
+# .gitignore for Xilinx Vivado
+#------------------------------------------------------------------------------
+
+*.cache
+*.hw
+*.gen
+*.ip_user_files
+*.runs
+*.sim
+.Xil
+
+.ioplanning
+*.jou
+*.log
+*.str
+*.tmp
+usage_statistics_webtalk.*
+
+*.xsa
