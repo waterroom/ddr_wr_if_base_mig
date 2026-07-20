@@ -1,4 +1,5 @@
-// 可复用的 Xilinx XPM 异步 FIFO 封装（FWFT 模式、跨时钟域、支持非对称位宽）。
+// 可复用的 Xilinx XPM 异步 FIFO 封装（STD 模式、跨时钟域、支持非对称位宽）。
+// STD 模式：rd_en 拉高后延 1 拍 data_valid 有效，dout 在 data_valid 时有效。
 // 本项目所有跨时钟域 crossing 均使用此模块。除 XPM (xpm_fifo_async) 和 MIG 外
 // 不使用其他厂商 IP。可综合 SystemVerilog。
 `timescale 1ps/1ps
@@ -25,12 +26,13 @@ module async_fifo_xpm #(
   input  var logic                            rd_en,
   output var logic [READ_DATA_WIDTH-1:0]      dout,
   output var logic                            empty,
+  output var logic                            data_valid,   // rd_en 后延 1 拍有效
   output var logic                            prog_empty,
   output var logic [31:0]                     rd_data_count
 );
 
-  // "0707" 使能 prog_full/prog_empty + 写/读侧数据计数。
-  localparam string ADV_FEAT = "0707";
+  // "1707" 使能 data_valid + prog_full/prog_empty + 写/读侧数据计数。
+  localparam string ADV_FEAT = "1707";
 
   logic [WR_CNT_W-1:0] wr_count_int;
   logic [RD_CNT_W-1:0] rd_count_int;
@@ -41,14 +43,14 @@ module async_fifo_xpm #(
     .DOUT_RESET_VALUE    ("0"),
     .ECC_MODE            ("no_ecc"),
     .FIFO_MEMORY_TYPE    ("auto"),
-    .FIFO_READ_LATENCY   (0),
+    .FIFO_READ_LATENCY   (1),
     .FIFO_WRITE_DEPTH    (FIFO_WRITE_DEPTH),
     .FULL_RESET_VALUE    (0),
     .PROG_EMPTY_THRESH   (PROG_EMPTY_THRESH),
     .PROG_FULL_THRESH    (PROG_FULL_THRESH),
     .RD_DATA_COUNT_WIDTH (RD_CNT_W),
     .READ_DATA_WIDTH     (READ_DATA_WIDTH),
-    .READ_MODE           ("fwft"),
+    .READ_MODE           ("std"),
     .RELATED_CLOCKS      (0),
     .SIM_ASSERT_CHK      (0),
     .USE_ADV_FEATURES    (ADV_FEAT),
@@ -73,7 +75,7 @@ module async_fifo_xpm #(
     .rd_rst_busy      (),
     .rd_data_count    (rd_count_int),
     .prog_empty       (prog_empty),
-    .data_valid       (),
+    .data_valid       (data_valid),
     .almost_full      (),
     .almost_empty     (),
     .injectsbiterr    (1'b0),

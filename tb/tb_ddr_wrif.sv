@@ -12,7 +12,7 @@ module tb_ddr_wrif;
   localparam logic [31:0] MSG_WRITE = 32'hdd20daa1;
   localparam logic [31:0] MSG_READ  = 32'hdd20daa2;
 
-  localparam logic [63:0] TEST_ADDR = 64'h0000_0000_0000_0000;
+  localparam logic [63:0] TEST_ADDR = 64'h0000_0000_0000_1000;
 
   // 时钟
   reg sys_clk_i;
@@ -205,45 +205,96 @@ module tb_ddr_wrif;
     rd_data_en   = 1'b0;
     err_count    = 0;
 
-    $display("=== tb_ddr_wrif: 等待校准完成 ===");
+    $display("=== tb_ddr_wrif: waiting for calibration ===");
     wait (init_calib_complete === 1'b1);
-    $display("[%0t] 校准完成，发送写帧", $time);
-    #10_000;
+    $display("[%0t] calibration done, waiting for FIFO reset recovery", $time);
+    #1_000_000;
+    $display("[%0t] sending write frame", $time);
 
     send_write_frame(TEST_ADDR, NUM_WR_WORDS);
-    $display("[%0t] 写帧已发送，等待 MIG 写入完成", $time);
+    $display("[%0t] write frame sent, waiting for MIG write complete", $time);
     #5_000_000;
 
-    $display("[%0t] 发送读帧", $time);
+    $display("[%0t] sending read frame", $time);
     send_read_frame(TEST_ADDR, WR_LEN_BYTES, 64'd0);
 
-    $display("[%0t] 等待读数据", $time);
+    $display("[%0t] waiting for read data", $time);
 
     for (int i = 0; i < RD_32_COUNT; i++) begin
       while (rd_data_empty) @(posedge rd_clk);
-      #1;
-      if (rd_data_out !== 32'(i)) begin
-        $display("不匹配 字 %0d: 实际 %08h, 期望 %08h", i, rd_data_out, 32'(i));
-        err_count++;
-      end
       rd_data_en = 1'b1;
       @(posedge rd_clk);
       rd_data_en = 1'b0;
+      // STD 模式：rd_en 后延 1 拍 data_valid 有效
+      while (!rd_data_valid) @(posedge rd_clk);
+      #1;
+      if (rd_data_out !== 32'(i)) begin
+        $display("MISMATCH word %0d: got %08h, exp %08h", i, rd_data_out, 32'(i));
+        err_count++;
+      end
     end
 
     if (err_count == 0)
-      $display("=== 通过: 全部 %0d 个字匹配 ===", RD_32_COUNT);
+      $display("=== PASS: all %0d words match ===", RD_32_COUNT);
     else
-      $display("=== 失败: %0d 处不匹配 ===", err_count);
+      $display("=== FAIL: %0d mismatches ===", err_count);
 
     #100_000;
     $finish;
   end
 
+  // 调试监控：写路径状态机
+  always @(u_dut.u_wr_path.state) begin
+    if (init_calib_complete)
+      $display("[%0t] WR_PATH state -> %s", $time, u_dut.u_wr_path.state.name());
+  end
+
+  // 调试监控：仲裁器状态机
+  always @(u_dut.u_arb.state) begin
+    if (init_calib_complete)
+      $display("[%0t] ARB state -> %s  sel_wr=%b", $time, u_dut.u_arb.state.name(), u_dut.u_arb.sel_wr);
+  end
+
+  // 调试监控：解析器推送
+  always @(posedge srio_clk) begin
+    if (u_dut.u_parse.wr_cmd_wr_en)
+      $display("[%0t] PARSE push wr_cmd: din=%h", $time, u_dut.u_parse.wr_cmd_din);
+    if (u_dut.u_parse.wr_data_wr_en)
+      $display("[%0t] PARSE push wr_data: din=%h", $time, u_dut.u_parse.wr_data_din);
+  end
+
+  // 调试监控：写指令 FIFO 读侧
+  always @(posedge ui_clk_out) begin
+    if (init_calib_complete && u_dut.wr_cmd_rd_en)
+      $display("[%0t] WR_CMD_FIFO rd_en=1 empty=%b", $time, u_dut.wr_cmd_empty);
+    if (init_calib_complete && u_dut.wr_cmd_valid)
+      $display("[%0t] WR_CMD_FIFO valid=1 dout=%h", $time, u_dut.wr_cmd_dout);
+  end
+
+  // 调试监控：写数据 FIFO 计数
+  always @(posedge ui_clk_out) begin
+    if (init_calib_complete && u_dut.u_wr_path.state == u_dut.u_wr_path.WR_WAIT_DATA)
+      $display("[%0t] WR_WAIT_DATA: count=%0d need=%0d", $time, u_dut.wr_data_count, u_dut.u_wr_path.num_data_words);
+  end
+
+  // 调试监控：MIG 命令通道
+  always @(posedge ui_clk_out) begin
+    if (init_calib_complete && u_dut.app_en)
+      $display("[%0t] MIG CMD: en=1 cmd=%b addr=%h rdy=%b", $time, u_dut.app_cmd, u_dut.app_addr, u_dut.app_rdy);
+  end
+
+  // 调试监控：MIG 写数据通道（逐拍）
+  always @(posedge ui_clk_out) begin
+    if (init_calib_complete && u_dut.app_wdf_wren)
+      $display("[%0t] MIG WDF: wren=1 rdy=%b end=%b data[31:0]=%h strm_idx=%0d",
+               $time, u_dut.app_wdf_rdy, u_dut.app_wdf_end,
+               u_dut.app_wdf_data[31:0], u_dut.u_wr_path.strm_idx);
+  end
+
   // 超时看门狗
   initial begin
     #500_000_000;
-    $display("超时");
+    $display("TIMEOUT");
     $finish;
   end
 

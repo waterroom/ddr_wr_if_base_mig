@@ -28,8 +28,8 @@ module wr_rd_arb (
   input  var logic        app_rdy
 );
 
-  localparam logic [2:0] CMD_WRITE = 3'b001;
-  localparam logic [2:0] CMD_READ  = 3'b000;
+  localparam logic [2:0] CMD_WRITE = 3'b000;
+  localparam logic [2:0] CMD_READ  = 3'b001;
 
   typedef enum logic [1:0] {
     ARB_IDLE,
@@ -66,8 +66,10 @@ module wr_rd_arb (
         end
         ARB_BUSY: begin
           if ((sel_wr && wr_done) || (!sel_wr && rd_done)) begin
-            turn_wr <= !sel_wr;   // 轮转给对方
+            turn_wr <= !sel_wr;
             state  <= ARB_IDLE;
+          end else if ((sel_wr && wr_req) || (!sel_wr && rd_req)) begin
+            state <= ARB_ISS;
           end
         end
       endcase
@@ -78,7 +80,9 @@ module wr_rd_arb (
     case (state)
       ARB_IDLE: state_n = (wr_req || rd_req) ? ARB_ISS : ARB_IDLE;
       ARB_ISS:  state_n = (app_en && app_rdy) ? ARB_BUSY : ARB_ISS;
-      ARB_BUSY: state_n = ((sel_wr && wr_done) || (!sel_wr && rd_done)) ? ARB_IDLE : ARB_BUSY;
+      ARB_BUSY: state_n = ((sel_wr && wr_done) || (!sel_wr && rd_done)) ? ARB_IDLE :
+                          ((sel_wr && wr_req) || (!sel_wr && rd_req))   ? ARB_ISS  :
+                          ARB_BUSY;
       default:  state_n = ARB_IDLE;
     endcase
   end

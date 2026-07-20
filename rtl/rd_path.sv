@@ -1,5 +1,5 @@
 // DDR 读路径（ui_clk 域）。
-// 从 CDC FIFO 弹出读指令 {loop[63:0], len[63:0], addr[63:0]}，
+// 从 CDC FIFO（STD 模式，rd_en 后延 1 拍 data_valid 有效）弹出读指令，
 // 通过仲裁器（rd_req/rd_accept）发出 MIG 读命令，
 // 将 app_rd_data[255:0] 流式写入读输出异步 FIFO（rd_data_fifo）。
 // 当读 FIFO 剩余空间不足整个突发时节流新读命令。
@@ -14,10 +14,11 @@ module rd_path #(
   input  var logic         ui_rst,            // 高有效
   input  var logic         init_calib_complete,
 
-  // 读指令 FIFO（读侧，ui_clk）：{loop[63:0], len[63:0], addr[63:0]}
+  // 读指令 FIFO（读侧，ui_clk，STD 模式）
   output var logic         rd_cmd_rd_en,
   input  var logic [191:0] rd_cmd_dout,
   input  var logic         rd_cmd_empty,
+  input  var logic         rd_cmd_valid,     // rd_en 后延 1 拍有效
 
   // 仲裁器接口
   output var logic         rd_req,
@@ -38,10 +39,11 @@ module rd_path #(
   output var logic         rd_overflow
 );
 
-  typedef enum logic [1:0] {
+  typedef enum logic [2:0] {
     RD_IDLE,
-    RD_PREP,     // 等待读 FIFO 空间，请求命令
-    RD_COLLECT,  // 捕获 app_rd_data 拍
+    RD_CMD_WAIT,   // 等待读指令 data_valid
+    RD_PREP,       // 等待读 FIFO 空间，请求命令
+    RD_COLLECT,    // 捕获 app_rd_data 拍
     RD_DONE
   } state_e;
 
@@ -56,7 +58,7 @@ module rd_path #(
   assign room_ok = (rd_data_count + num_beats) <= RD_FIFO_DEPTH;
 
   assign rd_cmd_rd_en = (state == RD_IDLE) && !rd_cmd_empty && init_calib_complete;
-  assign rd_addr       = addr_r[33:5];
+  assign rd_addr       = addr_r[33:5] + {beat_cnt[25:0], 3'b0};
   assign rd_req        = (state == RD_PREP) && room_ok;
 
   assign rd_data_wr_en = (state == RD_COLLECT) && app_rd_data_valid && !rd_data_full;
@@ -78,8 +80,10 @@ module rd_path #(
     end else begin
       state <= state_n;
       case (state)
-        RD_IDLE: begin
-          if (rd_cmd_rd_en) begin
+        RD_IDLE: ;
+
+        RD_CMD_WAIT: begin
+          if (rd_cmd_valid) begin
             loop_r    <= rd_cmd_dout[191:128];
             len_r     <= rd_cmd_dout[127:64];
             addr_r    <= rd_cmd_dout[63:0];
@@ -87,9 +91,9 @@ module rd_path #(
             beat_cnt  <= '0;
           end
         end
-        RD_PREP: begin
-          if (rd_accept) beat_cnt <= '0;
-        end
+
+        RD_PREP: ;
+
         RD_COLLECT: begin
           if (app_rd_data_valid && !rd_data_full) begin
             if (beat_cnt == (num_beats - 1'b1)) beat_cnt <= '0;
@@ -102,11 +106,16 @@ module rd_path #(
 
   always_comb begin
     case (state)
-      RD_IDLE:    state_n = rd_cmd_rd_en ? RD_PREP : RD_IDLE;
-      RD_PREP:    state_n = (rd_req && rd_accept) ? RD_COLLECT : RD_PREP;
-      RD_COLLECT: state_n = rd_done ? ((loop_r != 64'b0) ? RD_PREP : RD_IDLE) : RD_COLLECT;
-      RD_DONE:    state_n = RD_IDLE;
-      default:    state_n = RD_IDLE;
+      RD_IDLE:     state_n = rd_cmd_rd_en ? RD_CMD_WAIT : RD_IDLE;
+      RD_CMD_WAIT: state_n = rd_cmd_valid ? RD_PREP : RD_CMD_WAIT;
+      RD_PREP:     state_n = (rd_req && rd_accept) ? RD_COLLECT : RD_PREP;
+      RD_COLLECT:  state_n = (app_rd_data_valid && !rd_data_full)
+                               ? ((beat_cnt == (num_beats - 1'b1))
+                                  ? ((loop_r != 64'b0) ? RD_PREP : RD_IDLE)
+                                  : RD_PREP)
+                               : RD_COLLECT;
+      RD_DONE:     state_n = RD_IDLE;
+      default:     state_n = RD_IDLE;
     endcase
   end
 

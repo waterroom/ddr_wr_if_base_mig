@@ -83,15 +83,18 @@ module ddr_wrif_top (
   logic        wr_cmd_rd_en;
   logic [127:0] wr_cmd_dout;
   logic        wr_cmd_empty;
+  logic        wr_cmd_valid;
   // 写数据 FIFO（64 位对称）
   logic        wr_data_rd_en;
   logic [63:0] wr_data_dout;
   logic        wr_data_empty;
+  logic        wr_data_valid;
   logic [31:0] wr_data_count;
   // 读指令 FIFO（192 位对称）
   logic        rd_cmd_rd_en;
   logic [191:0] rd_cmd_dout;
   logic        rd_cmd_empty;
+  logic        rd_cmd_valid;
 
   // ---- 仲裁器 <-> 路径 ----
   logic        wr_req, wr_accept, wr_done;
@@ -187,6 +190,7 @@ module ddr_wrif_top (
     .rd_en         (wr_cmd_rd_en),
     .dout          (wr_cmd_dout),
     .empty         (wr_cmd_empty),
+    .data_valid    (wr_cmd_valid),
     .prog_empty    (),
     .rd_data_count ()
   );
@@ -205,6 +209,7 @@ module ddr_wrif_top (
     .rd_en         (wr_data_rd_en),
     .dout          (wr_data_dout),
     .empty         (wr_data_empty),
+    .data_valid    (wr_data_valid),
     .prog_empty    (),
     .rd_data_count (wr_data_count)
   );
@@ -223,6 +228,7 @@ module ddr_wrif_top (
     .rd_en         (rd_cmd_rd_en),
     .dout          (rd_cmd_dout),
     .empty         (rd_cmd_empty),
+    .data_valid    (rd_cmd_valid),
     .prog_empty    (),
     .rd_data_count ()
   );
@@ -237,9 +243,11 @@ module ddr_wrif_top (
     .wr_cmd_rd_en        (wr_cmd_rd_en),
     .wr_cmd_dout         (wr_cmd_dout),
     .wr_cmd_empty        (wr_cmd_empty),
+    .wr_cmd_valid        (wr_cmd_valid),
     .wr_data_rd_en       (wr_data_rd_en),
     .wr_data_dout        (wr_data_dout),
     .wr_data_empty       (wr_data_empty),
+    .wr_data_valid       (wr_data_valid),
     .wr_data_count       (wr_data_count),
     .wr_req              (wr_req),
     .wr_addr             (wr_addr),
@@ -259,6 +267,7 @@ module ddr_wrif_top (
     .rd_cmd_rd_en        (rd_cmd_rd_en),
     .rd_cmd_dout         (rd_cmd_dout),
     .rd_cmd_empty        (rd_cmd_empty),
+    .rd_cmd_valid        (rd_cmd_valid),
     .rd_req              (rd_req),
     .rd_addr             (rd_addr),
     .rd_accept           (rd_accept),
@@ -290,8 +299,10 @@ module ddr_wrif_top (
   );
 
   // =========================================================================
-  // 读输出异步 FIFO（ui_clk -> rd_clk，256 -> 32，XPM 非对称）
+  // 读输出异步 FIFO（ui_clk -> rd_clk，256 -> 32，XPM 非对称，STD 模式）
   // =========================================================================
+  logic rd_fifo_data_valid;
+
   async_fifo_xpm #(.WRITE_DATA_WIDTH(256), .READ_DATA_WIDTH(32),
                    .FIFO_WRITE_DEPTH(512), .PROG_FULL_THRESH(256))
   u_rd_data_fifo (
@@ -306,12 +317,14 @@ module ddr_wrif_top (
     .rd_en         (rd_fifo_rd_en),
     .dout          (rd_fifo_dout),
     .empty         (rd_fifo_empty),
+    .data_valid    (rd_fifo_data_valid),
     .prog_empty    (),
     .rd_data_count ()
   );
 
+  // STD 模式：rd_en 后延 1 拍 data_valid 有效，按 valid 输出
   assign rd_data_out   = rd_fifo_dout;
-  assign rd_data_valid = !rd_fifo_empty;
+  assign rd_data_valid = rd_fifo_data_valid;
   assign rd_data_empty = rd_fifo_empty;
   assign rd_fifo_rd_en = rd_data_en && !rd_fifo_empty;
 
