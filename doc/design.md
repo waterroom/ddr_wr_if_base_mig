@@ -5,17 +5,23 @@
 ## 1. 顶层架构
 
 ```
-                 srio_clk (156.25MHz)            ui_clk (MIG)                rd_clk (100MHz)
- cmd_data[63:0] ─┐                            ┌─→ wr_cmd_q ─→ wr_path ─→ app_wdf_* ┐
- cmd_data_vld   ─┤ srio_cmd_parse             │  (xpm_fifo_async)                    ├─ wr_rd_arb ─→ app_en/app_cmd/app_addr
- srio_clk       ─┤  (大端帧 FSM,提取          │                                       │             (round-robin)
-                 │   msg_id/addr/len/data)    │  rd_cmd_q ─→ rd_path ─→ app_rd_data ──┤
-                 │                            │  (xpm_fifo_async)   (counts beats)   │
-                 └─ wr_data ─→ wr_data_q ─────┘                                       │
-                     rd_req  ─→ rd_cmd_q ───┘                                         │
-                                                                                  app_rd_data[255:0] ─→ rd_data_fifo ─→ rd_data_out[31:0]
-                                                                                                      (xpm_fifo_async,256→32)
-                                                                                                      rd_en/empty 反压
+                 srio_clk (156.25MHz)            ui_clk (125MHz, MIG)          rd_clk (100MHz)
+cmd_data[63:0] ─┐                            ┌─→ wr_cmd_fifo ─→ wr_path ─┐
+cmd_data_vld   ─┤ srio_cmd_parse             │  (xpm_fifo_async, STD)     │
+srio_clk       ─┤  (大端帧 FSM,提取          │                            ├──→ wr_rd_arb ─→ MIG UI
+                 │   msg_id/addr/len/data)    │  wr_data_fifo ─→ wr_path ─┘    (round-robin)
+                 │                            │  (xpm_fifo_async, STD)         app_en/cmd/addr
+                 └─ wr_data ─→ wr_data_fifo ──┘                                app_wdf_*
+                     rd_req  ─→ rd_cmd_fifo ──┐
+                                 (xpm_fifo_async, STD)
+                                              ▼
+                                    rd_path ─→ app_rd_data[255:0]
+                                      │              │
+                                      │      rd_data_fifo (256→32, STD)
+                                      │      (xpm_fifo_async)
+                                      │              │
+                                      └── loop=1 ──→ rd_data_out[31:0]
+                                          循环重发    rd_data_valid / rd_data_en
 ```
 
 `ddr_wrif_top` 例化 MIG `MT41J256M16` + 上述子模块,DDR3 引脚直连 MIG(板级)或连到 `ddr3_model`(仿真)。
@@ -24,12 +30,13 @@
 
 | 域 | 时钟 | 复位 | 说明 |
 |----|------|------|------|
-| srio_clk | 156.25MHz(仿真行为时钟) | srio_rst_n | 指令解析 |
-| ui_clk | MIG 输出 | ui_clk_sync_rst(高有效) | MIG 用户接口 |
-| rd_clk | 100MHz(仿真行为时钟) | rd_rst_n | 读出 FIFO 消费域 |
+| srio_clk | 156.25 MHz(仿真行为时钟) | srio_rst(高有效) | 指令解析 |
+| ui_clk | 125 MHz(MIG PLL 输出, nCK_PER_CLK=4) | ui_clk_sync_rst(高有效) | MIG 用户接口 |
+| rd_clk | 100 MHz(仿真行为时钟) | rd_rst(高有效) | 读出 FIFO 消费域 |
 
 - 板级时钟由 Clock Wizard(MMCM)从板载晶振衍生,仿真用行为时钟。
 - 所有用户逻辑在 `init_calib_complete` 拉高前保持空闲。
+- `ui_rst = ui_clk_sync_rst | ~mig_calib_done`,确保校准完成前用户逻辑不动。
 
 ## 3. 指令协议(大端,64-bit 字流)
 
@@ -46,87 +53,106 @@
 
 - 总字数 `total_words = pkt_len_bytes / 8`。报文尾位于字 `total_words-1`。
 - 写(0xdd20daa1)载荷:W6=start_addr, W7=len_bytes, W8..W(8+N-1)=数据(N=len_bytes/8 字),W(8+N)=尾。
-- 读(0xdd20daa2)载荷:W6=start_addr, W7=len_bytes, W8=loop(0/1), W9=尾(共 10 字)。
+- 读(0xdd20daa2)载荷:W6=start_addr, W7=len_bytes, W8=loop(0=单次/1=循环), W9=尾(共 10 字)。
 
-## 4. 子模块
+## 4. MIG UI 关键约定
 
-### 4.1 srio_cmd_parse(srio_clk)
+- 1 拍 = 256 bit = 32 字节。`app_addr[28:0]` 为 32 字节字地址(`byte_addr >> 5`)。
+- **地址映射**(ROW_BANK_COLUMN): `app_addr[9:0]`→列, `[12:10]`→bank, `[27:13]`→row。
+  DDR3 BL=8 时列地址低 3 位 `C[2:0]` 为突发起始位置,**连续 32 字节拍的地址步长为 8**(不是 1)。
+- `app_cmd`: `3'b000` = **WRITE**, `3'b001` = **READ**(UG586 定义,勿搞反)。
+- **每拍需独立写命令**: 1 条 `app_cmd(WRITE)` + 1 拍 `app_wdf`(`app_wdf_end=1`)。
+  MIG 不支持单命令多拍数据;多拍突发须逐拍发命令,地址 = base + beat_idx×8。
+- 写命令与写数据须在 ~2 个 `ui_clk` 内重叠(MIG 规则)。
+- 读路径无主机背压,靠不发新命令节流(`rd_data_fifo` 空间不足时暂停)。
+
+## 5. 子模块
+
+### 5.1 srio_cmd_parse(srio_clk)
 流式帧 FSM,状态:`IDLE → W0_HDR → W1_MSG → W2_5_SKIP(计数 4) → PAYLOAD → TRAILER → IDLE`。
 - W0:判 `cmd_data[63:32]==32'h7E8118E7`;命中则锁存 `pkt_len_bytes=cmd_data[31:0]`、`total_words=pkt_len_bytes>>3`,进 W1;否则保持 IDLE 继续找头。
 - W1:锁存 `msg_id=cmd_data[31:0]`、`dst/src`(可选)。
 - W2–W5:跳过(word 计数)。
 - PAYLOAD:按 msg_id 分流——
-  - 写:第 1 个载荷字→`wr_addr`,第 2 个→`wr_len`,其后→`wr_data` 流(写入 `wr_data_q` 异步 FIFO)。载荷字计数达 `total_words-1-8` 时(数据耗尽)转 TRAILER。同时把 `{wr_addr,wr_len}` 写入 `wr_cmd_q`。
-  - 读:第 1 个→`rd_addr`,第 2 个→`rd_len`,第 3 个→`rd_loop`;把 `{rd_addr,rd_len,rd_loop}` 写入 `rd_cmd_q`。转 TRAILER。
+  - 写:第 1 个载荷字→`wr_addr`,第 2 个→`wr_len`,其后→`wr_data` 流(写入 `wr_data_fifo`)。载荷字计数达 `total_words-1-8` 时(数据耗尽)转 TRAILER。同时把 `{wr_len,wr_addr}` 写入 `wr_cmd_fifo`。
+  - 读:第 1 个→`rd_addr`,第 2 个→`rd_len`,第 3 个→`rd_loop`;把 `{rd_loop,rd_len,rd_addr}` 写入 `rd_cmd_fifo`。转 TRAILER。
 - TRAILER:校验 `cmd_data[31:0]==32'h8F9009F8`;回 IDLE。
-- 背压:各输出 FIFO `full` 时拉高 `cmd_stall`,暂停接收(协议端会等)。
+- 背压:各输出 FIFO `full` 时暂停接收。
 
-### 4.2 wr_path(ui_clk)
-- 输入:`wr_cmd_q`(128-bit: {addr[63:0],len[63:0]})、`wr_data_q`(64-bit,FWFT)。
-- FSM:`IDLE → WAIT_CMD → ADDR → LEN(issue cmd) → DATA(pack→256) → DONE`。
-  - 取 cmd:`{wr_addr, wr_len}`;`num_data_words = wr_len>>3`;`num_beats = wr_len>>5`(v1 假设 32 字节对齐)。
-  - 发命令:`app_cmd=3'b001`,`app_addr=wr_addr[33:5]`,`app_en` 等到 `app_rdy`。
-  - 数据打包:每 4 个 64-bit 字拼 1 个 256-bit beat;`app_wdf_wren` 等到 `app_wdf_rdy`;最后一 beat 拉高 `app_wdf_end`;`app_wdf_mask=32'b0`。
-  - 写完回 IDLE 取下一条 cmd。
-- 背压:`wr_data_q` 空时暂停数据节拍(等数据)。
+### 5.2 wr_path(ui_clk)
+- 输入:`wr_cmd_fifo`(128-bit: {len[63:0],addr[63:0]}, STD 模式)、`wr_data_fifo`(64-bit, STD 模式)。
+- 本地 `beat_buf[0:MAX_BEATS-1]`(256-bit 寄存器阵列)缓存整个突发。
+- FSM:`IDLE → CMD_WAIT → WAIT_DATA → FILL → REQ → STRM → (REQ | IDLE)`。
+  - CMD_WAIT:等 `wr_cmd_valid`(STD 模式 rd_en 后延 1 拍),锁存 addr/len,算 `num_beats = len>>5`。
+  - WAIT_DATA:等 `wr_data_count >= num_data_words`。
+  - FILL:从 `wr_data_fifo` 逐字弹出,每 4×64-bit 拼入 `beat_buf[beat_idx]`。
+  - REQ:拉 `wr_req`,地址 = `addr[33:5] + strm_idx×8`,等仲裁器 `wr_accept`。
+  - STRM:发 1 拍 WDF(`app_wdf_data=beat_buf[strm_idx]`, `app_wdf_end=1`);
+    被接受后 `strm_idx++`,非末拍回 REQ 发下一拍命令,末拍回 IDLE。
+- `wr_done` 仅在末拍 WDF 被接受时脉冲,通知仲裁器释放。
 
-### 4.3 rd_path(ui_clk)
-- 输入:`rd_cmd_q`(192-bit: {addr[63:0],len[63:0],loop[63:0]})。
-- FSM:`IDLE → WAIT_CMD → ISSUE_RD → COLLECT → DONE`。
-  - 取 cmd;`num_beats = rd_len>>5`(v1 假设 32 对齐)。
-  - 发命令:`app_cmd=3'b000`,`app_addr=rd_addr[33:5]`,`app_en` 等 `app_rdy`。
-  - 收数据:每 `app_rd_data_valid` 把 `app_rd_data[255:0]` 写入 `rd_data_fifo`;计数到 `num_beats` 完成。
-  - `loop=1`:完成后把 cmd 重新入 `rd_cmd_q`(循环读)。
-- 反压:`rd_data_fifo` 接近满(`almost_full`)时,暂停发新读命令(读路径无主机侧反压,靠不发包流量控)。
+### 5.3 rd_path(ui_clk)
+- 输入:`rd_cmd_fifo`(192-bit: {loop[63:0],len[63:0],addr[63:0]}, STD 模式)。
+- FSM:`IDLE → CMD_WAIT → PREP → COLLECT → (PREP | IDLE)`。
+  - CMD_WAIT:等 `rd_cmd_valid`,锁存 addr/len/loop,算 `num_beats = len>>5`,`beat_cnt=0`。
+  - PREP:检查 `rd_data_fifo` 空间(`room_ok`),拉 `rd_req`,地址 = `addr[33:5] + beat_cnt×8`。
+  - COLLECT:每 `app_rd_data_valid` 把 `app_rd_data[255:0]` 写入 `rd_data_fifo`,`beat_cnt++`。
+    非末拍回 PREP 发下一拍命令;末拍:loop≠0 回 PREP 循环,loop=0 回 IDLE。
+- `rd_done` 在末拍数据捕获时脉冲。
+- 节流:`room_ok = (rd_data_count + num_beats) <= RD_FIFO_DEPTH`,空间不足时 PREP 等待。
 
-### 4.4 rd_data_fifo(ui_clk→rd_clk)
-- `xpm_fifo_async`,WRITE_DATA_WIDTH=256,READ_DATA_WIDTH=32,FWFT,大小 256/512 级深度。
-- 输出:`rd_data_out[31:0]`、`rd_data_valid`、`rd_en`(消费端拉)、`rd_empty`。
-- 256→32 拆分由 XPM 非对称宽度自动完成(每 MIG beat 出 8 个 32-bit)。
+### 5.4 rd_data_fifo(ui_clk→rd_clk)
+- `xpm_fifo_async`,WRITE_DATA_WIDTH=256,READ_DATA_WIDTH=32,**STD 模式**,深度 512。
+- STD 模式:`rd_en` 拉高后延 1 拍 `data_valid` 有效,`dout` 在 `data_valid` 时有效。
+- 输出:`rd_data_out[31:0]`、`rd_data_valid`(= FIFO `data_valid`)、`rd_data_en`(消费端拉)、`rd_data_empty`。
+- 256→32 拆分由 XPM 非对称宽度自动完成(每 MIG beat 出 8 个 32-bit 字)。
 
-### 4.5 wr_rd_arb(ui_clk)
+### 5.5 wr_rd_arb(ui_clk)
 - 轮询(round-robin)在写命令请求与读命令请求之间选一路,驱动共享 `app_en/app_cmd/app_addr`。
 - 写数据通道(`app_wdf_*`)与读数据通道(`app_rd_data`)各自独占,不参与仲裁。
-- 仲裁粒度:一次完整事务(一个写包或一个读包)切一次,避免 beat 级切换造成 MIG 乱序。
+- 仲裁粒度:**逐拍**。ARB_BUSY 期间若请求方仍拉 `wr_req`/`rd_req`,直接回 ARB_ISS 发下一拍命令;
+  `wr_done`/`rd_done` 脉冲时回 ARB_IDLE 并轮转优先级。
+- `app_cmd`: `CMD_WRITE=3'b000`, `CMD_READ=3'b001`。
 
-## 5. 端口(顶层 ddr_wrif_top)
+### 5.6 async_fifo_xpm(通用封装)
+- 封装 `xpm_fifo_async`,**STD 模式**(`READ_MODE="std"`, `FIFO_READ_LATENCY=1`)。
+- `USE_ADV_FEATURES="1707"`:使能 `data_valid` + `prog_full/prog_empty` + 写/读侧数据计数。
+- 支持非对称位宽(`WRITE_DATA_WIDTH` ≠ `READ_DATA_WIDTH`)。
+- 所有跨时钟域 crossing 均使用此模块,除 XPM 和 MIG 外不使用其他厂商 IP。
+
+## 6. 端口(顶层 ddr_wrif_top)
 
 ```systemverilog
 module ddr_wrif_top (
-  // 时钟/复位
-  input  logic        sys_clk_i,        // 200MHz(接 MIG)
-  input  logic        sys_rst_n,        // 低有效(接 MIG sys_rst)
-  input  logic        srio_clk,         // 156.25MHz
-  input  logic        srio_rst_n,
-  input  logic        rd_clk,           // 100MHz
-  input  logic        rd_rst_n,
-  // SRIO 指令流(仿真模拟)
-  input  logic [63:0] cmd_data,
-  input  logic        cmd_data_vld,
-  output logic        cmd_data_rdy,     // 反压(解析器/FIFO 满时拉低)
-  // 读数据输出给消费者
-  output logic [31:0] rd_data_out,
-  output logic        rd_data_valid,
-  input  logic        rd_data_en,       // 消费端取数使能
-  output logic        rd_data_empty,
-  // 状态
-  output logic        init_calib_complete,
-  // DDR3 物理引脚(透传到 MIG)
+  input  var logic        sys_clk_i,       // 200 MHz(驱动 MIG)
+  input  var logic        sys_rst,         // 高有效(内部取反送 MIG)
+  input  var logic        srio_clk,        // 156.25 MHz
+  input  var logic        srio_rst,        // 高有效
+  input  var logic        rd_clk,          // 100 MHz
+  input  var logic        rd_rst,          // 高有效
+  input  var logic [63:0] cmd_data,        // SRIO 指令流(大端 64 位字)
+  input  var logic        cmd_data_vld,
+  output var logic [31:0] rd_data_out,     // 读数据输出(32 位, rd_clk 域)
+  output var logic        rd_data_valid,   // STD FIFO data_valid
+  input  var logic        rd_data_en,      // 消费者弹出使能
+  output var logic        rd_data_empty,
+  output var logic        init_calib_complete,
+  output var logic        ui_clk_out,
+  // DDR3 物理引脚(直通至 MIG)
+  inout  wire  [31:0]    ddr3_dq,
   ...
 );
-endmodule
 ```
 
-## 6. XPM 使用
-- 所有 CDC FIFO:`xpm_fifo_async`(FWFT,异步,非对称宽度支持)。
-- 不需要 RAM/DSP 资源(计数器为寄存器,无大存储)。
-- 例化模板见各模块;参数:`CDC_SYNC_MODE=2`、`FIFO_READ_MODE="fwft"`、`READ_DATA_WIDTH`/`WRITE_DATA_WIDTH`、`FIFO_WRITE_DEPTH`。
+## 7. 仿真
 
-## 7. 仿真计划
-- `tb/tb_ddr_wrif.sv`:例化 `ddr_wrif_top` + MIG `MT41J256M16` + 2× `ddr3_model`(从 `ddr_sim_model/ddr3_model.sv`)。
-- 行为时钟:`sys_clk_i`(200M)、`srio_clk`(156.25M)、`rd_clk`(100M);`ui_clk` 取自 MIG。
-- 流程:等 `init_calib_complete` → 发一个写包(写 N 字节)→ 发一个读包(读回)→ 在 `rd_clk` 域校验读回数据与写入一致 → `$finish`。
-- 通过 Vivado GUI:把 `tb/tb_ddr_wrif.sv` 加入仿真源并设为 `sim_1` 顶层,Run Behavioral Simulation。
+- `tb/tb_ddr_wrif.sv`:例化 `ddr_wrif_top` + MIG `MT41J256M16` + 2× `ddr3_model`。
+- 行为时钟:`sys_clk_i`(200M)、`srio_clk`(156.25M)、`rd_clk`(100M);`ui_clk` 取自 MIG(125 MHz)。
+- 读消费时钟:`rd_clk_10m`(10 MHz,rd_clk 10 分频),模拟实际消费速率。
+- 流程:等 `init_calib_complete` → 发写包(128 字节, 4 拍) → 等 MIG 写完 →
+  发循环读包(loop=1) → 在 `rd_clk_10m` 域连续读 3 轮,逐字校验 → PASS/FAIL。
+- 通过 Vivado GUI:把 `tb/tb_ddr_wrif.sv` 设为 `sim_1` 顶层,Run Behavioral Simulation。
+- MIG 校准约 88 us,写读测试约 7 us,总仿真约 100 us。
 
 ## 8. v1 假设(待后续放宽)
 1. 写 `start_addr` 32 字节对齐,`len_bytes` 为 32 的整数倍(`app_wdf_mask` 恒 0)。

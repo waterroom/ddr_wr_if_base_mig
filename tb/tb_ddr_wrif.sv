@@ -6,6 +6,7 @@ module tb_ddr_wrif;
   localparam int WR_LEN_BYTES = NUM_WR_WORDS * 8;
   localparam int WR_BEATS     = WR_LEN_BYTES / 32;
   localparam int RD_32_COUNT  = WR_LEN_BYTES / 4;
+  localparam int LOOP_ROUNDS  = 3;
 
   localparam logic [31:0] HDR_MAGIC = 32'h7E8118E7;
   localparam logic [31:0] FTR_MAGIC = 32'h8F9009F8;
@@ -27,6 +28,19 @@ module tb_ddr_wrif;
 
   initial rd_clk = 0;
   always #5000 rd_clk = ~rd_clk;
+
+  // 10 MHz 读消费时钟（rd_clk 10 分频）
+  reg rd_clk_10m;
+  reg [2:0] rd_div_cnt;
+  initial begin rd_clk_10m = 0; rd_div_cnt = 0; end
+  always @(posedge rd_clk) begin
+    if (rd_div_cnt == 3'd4) begin
+      rd_div_cnt  <= '0;
+      rd_clk_10m <= ~rd_clk_10m;
+    end else begin
+      rd_div_cnt <= rd_div_cnt + 3'd1;
+    end
+  end
 
   // 复位（全部高有效）
   reg sys_rst;
@@ -215,27 +229,30 @@ module tb_ddr_wrif;
     $display("[%0t] write frame sent, waiting for MIG write complete", $time);
     #5_000_000;
 
-    $display("[%0t] sending read frame", $time);
-    send_read_frame(TEST_ADDR, WR_LEN_BYTES, 64'd0);
+    $display("[%0t] sending loop-read frame (loop=1, %0d rounds)", $time, LOOP_ROUNDS);
+    send_read_frame(TEST_ADDR, WR_LEN_BYTES, 64'd1);
 
     $display("[%0t] waiting for read data", $time);
 
-    for (int i = 0; i < RD_32_COUNT; i++) begin
-      while (rd_data_empty) @(posedge rd_clk);
-      rd_data_en = 1'b1;
-      @(posedge rd_clk);
-      rd_data_en = 1'b0;
-      // STD 模式：rd_en 后延 1 拍 data_valid 有效
-      while (!rd_data_valid) @(posedge rd_clk);
-      #1;
-      if (rd_data_out !== 32'(i)) begin
-        $display("MISMATCH word %0d: got %08h, exp %08h", i, rd_data_out, 32'(i));
-        err_count++;
+    for (int r = 0; r < LOOP_ROUNDS; r++) begin
+      for (int i = 0; i < RD_32_COUNT; i++) begin
+        @(posedge rd_clk_10m);
+        while (rd_data_empty) @(posedge rd_clk_10m);
+        rd_data_en = 1'b1;
+        @(posedge rd_clk);
+        rd_data_en = 1'b0;
+        while (!rd_data_valid) @(posedge rd_clk);
+        #1;
+        if (rd_data_out !== 32'(i)) begin
+          $display("MISMATCH round %0d word %0d: got %08h, exp %08h", r, i, rd_data_out, 32'(i));
+          err_count++;
+        end
       end
+      $display("[%0t] round %0d done", $time, r);
     end
 
     if (err_count == 0)
-      $display("=== PASS: all %0d words match ===", RD_32_COUNT);
+      $display("=== PASS: %0d rounds x %0d words all match ===", LOOP_ROUNDS, RD_32_COUNT);
     else
       $display("=== FAIL: %0d mismatches ===", err_count);
 
