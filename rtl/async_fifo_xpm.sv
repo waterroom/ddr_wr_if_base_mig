@@ -1,14 +1,14 @@
-// å¯å¤ç”¨çš„ Xilinx XPM å¼‚æ­¥ FIFO å°è£…ï¼ˆSTD æ¨¡å¼ã€è·¨æ—¶é’ŸåŸŸã€æ”¯æŒéå¯¹ç§°ä½å®½ï¼‰ã€‚
-// STD æ¨¡å¼ï¼šrd_en æ‹‰é«˜åå»¶ 1 æ‹ data_valid æœ‰æ•ˆï¼Œdout åœ¨ data_valid æ—¶æœ‰æ•ˆã€‚
-// æœ¬é¡¹ç›®æ‰€æœ‰è·¨æ—¶é’ŸåŸŸ crossing å‡ä½¿ç”¨æ­¤æ¨¡å—ã€‚é™¤ XPM (xpm_fifo_async) å’Œ MIG å¤–
-// ä¸ä½¿ç”¨å…¶ä»–å‚å•† IPã€‚å¯ç»¼åˆ SystemVerilogã€‚
+// ¿É¸´ÓÃµÄ Xilinx XPM Òì²½ FIFO ·â×°£¨STD Ä£Ê½¡¢¿çÊ±ÖÓÓò¡¢Ö§³Ö·Ç¶Ô³ÆÎ»¿í£©¡£
+// STD Ä£Ê½£ºrd_en À­¸ßºóÑÓ 1 ÅÄ data_valid ÓĞĞ§£¬dout ÔÚ data_valid Ê±ÓĞĞ§¡£
+// ±¾ÏîÄ¿ËùÓĞ¿çÊ±ÖÓÓò crossing ¾ùÊ¹ÓÃ´ËÄ£¿é¡£³ı XPM (xpm_fifo_async) ºÍ MIG Íâ
+// ²»Ê¹ÓÃÆäËû³§ÉÌ IP¡£¿É×ÛºÏ SystemVerilog¡£
 `timescale 1ps/1ps
 `default_nettype none
 
 module async_fifo_xpm #(
   parameter int WRITE_DATA_WIDTH = 64,
   parameter int READ_DATA_WIDTH  = 64,
-  parameter int FIFO_WRITE_DEPTH = 1024,   // å†™ä¾§æ·±åº¦ï¼ˆ2 çš„å¹‚ï¼‰
+  parameter int FIFO_WRITE_DEPTH = 1024,   // Ğ´²àÉî¶È£¨2 µÄÃİ£©
   parameter int PROG_FULL_THRESH  = 8,
   parameter int PROG_EMPTY_THRESH = 5,
   localparam int RD_DEPTH  = (FIFO_WRITE_DEPTH * WRITE_DATA_WIDTH) / READ_DATA_WIDTH,
@@ -26,12 +26,12 @@ module async_fifo_xpm #(
   input  var logic                            rd_en,
   output var logic [READ_DATA_WIDTH-1:0]      dout,
   output var logic                            empty,
-  output var logic                            data_valid,   // rd_en åå»¶ 1 æ‹æœ‰æ•ˆ
+  output var logic                            data_valid,   // rd_en ºóÑÓ 1 ÅÄÓĞĞ§
   output var logic                            prog_empty,
   output var logic [31:0]                     rd_data_count
 );
 
-  // "1707" ä½¿èƒ½ data_valid + prog_full/prog_empty + å†™/è¯»ä¾§æ•°æ®è®¡æ•°ã€‚
+  // "1707" Ê¹ÄÜ data_valid + prog_full/prog_empty + Ğ´/¶Á²àÊı¾İ¼ÆÊı¡£
   localparam string ADV_FEAT = "1707";
 
   logic [WR_CNT_W-1:0] wr_count_int;

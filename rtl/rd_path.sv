@@ -1,38 +1,38 @@
-// DDR è¯»è·¯å¾„ï¼ˆui_clk åŸŸï¼‰ã€‚
-// ä» CDC FIFOï¼ˆSTD æ¨¡å¼ï¼Œrd_en åå»¶ 1 æ‹ data_valid æœ‰æ•ˆï¼‰å¼¹å‡ºè¯»æŒ‡ä»¤ï¼Œ
-// é€šè¿‡ä»²è£å™¨ï¼ˆrd_req/rd_acceptï¼‰å‘å‡º MIG è¯»å‘½ä»¤ï¼Œ
-// å°† app_rd_data[255:0] æµå¼å†™å…¥è¯»è¾“å‡ºå¼‚æ­¥ FIFOï¼ˆrd_data_fifoï¼‰ã€‚
-// å½“è¯» FIFO å‰©ä½™ç©ºé—´ä¸è¶³æ•´ä¸ªçªå‘æ—¶èŠ‚æµæ–°è¯»å‘½ä»¤ã€‚
-// loop=1 æ—¶å®Œæˆåé‡æ–°å‘å‡ºç›¸åŒå‘½ä»¤ï¼ˆå¾ªç¯è¯»å–ï¼‰ã€‚
+// DDR ¶ÁÂ·¾¶£¨ui_clk Óò£©¡£
+// ´Ó CDC FIFO£¨STD Ä£Ê½£¬rd_en ºóÑÓ 1 ÅÄ data_valid ÓĞĞ§£©µ¯³ö¶ÁÖ¸Áî£¬
+// Í¨¹ıÖÙ²ÃÆ÷£¨rd_req/rd_accept£©·¢³ö MIG ¶ÁÃüÁî£¬
+// ½« app_rd_data[255:0] Á÷Ê½Ğ´Èë¶ÁÊä³öÒì²½ FIFO£¨rd_data_fifo£©¡£
+// µ±¶Á FIFO Ê£Óà¿Õ¼ä²»×ãÕû¸öÍ»·¢Ê±½ÚÁ÷ĞÂ¶ÁÃüÁî¡£
+// loop=1 Ê±Íê³ÉºóÖØĞÂ·¢³öÏàÍ¬ÃüÁî£¨Ñ­»·¶ÁÈ¡£©¡£
 `timescale 1ps/1ps
 `default_nettype none
 
 module rd_path #(
-  parameter int RD_FIFO_DEPTH = 512   // rd_data_fifo å†™ä¾§æ·±åº¦ï¼ˆ256 ä½å­—ï¼‰
+  parameter int RD_FIFO_DEPTH = 512   // rd_data_fifo Ğ´²àÉî¶È£¨256 Î»×Ö£©
 )(
   input  var logic         ui_clk,
-  input  var logic         ui_rst,            // é«˜æœ‰æ•ˆ
+  input  var logic         ui_rst,            // ¸ßÓĞĞ§
   input  var logic         init_calib_complete,
 
-  // è¯»æŒ‡ä»¤ FIFOï¼ˆè¯»ä¾§ï¼Œui_clkï¼ŒSTD æ¨¡å¼ï¼‰
+  // ¶ÁÖ¸Áî FIFO£¨¶Á²à£¬ui_clk£¬STD Ä£Ê½£©
   output var logic         rd_cmd_rd_en,
   input  var logic [191:0] rd_cmd_dout,
   input  var logic         rd_cmd_empty,
-  input  var logic         rd_cmd_valid,     // rd_en åå»¶ 1 æ‹æœ‰æ•ˆ
+  input  var logic         rd_cmd_valid,     // rd_en ºóÑÓ 1 ÅÄÓĞĞ§
 
-  // ä»²è£å™¨æ¥å£
+  // ÖÙ²ÃÆ÷½Ó¿Ú
   output var logic         rd_req,
   output var logic [28:0]  rd_addr,
   input  var logic         rd_accept,
   output var logic         rd_done,
 
-  // è¯»è¾“å‡º FIFOï¼ˆå†™ä¾§ï¼Œui_clkï¼‰ï¼š256 ä½
+  // ¶ÁÊä³ö FIFO£¨Ğ´²à£¬ui_clk£©£º256 Î»
   output var logic         rd_data_wr_en,
   output var logic [255:0] rd_data_din,
   input  var logic         rd_data_full,
-  input  var logic [31:0]  rd_data_count,    // å·²ç”¨ 256 ä½å­—æ•°ï¼ˆui_clk ä¾§ï¼‰
+  input  var logic [31:0]  rd_data_count,    // ÒÑÓÃ 256 Î»×ÖÊı£¨ui_clk ²à£©
 
-  // MIG è¯»æ•°æ®é€šé“
+  // MIG ¶ÁÊı¾İÍ¨µÀ
   input  var logic [255:0] app_rd_data,
   input  var logic         app_rd_data_valid,
 
@@ -41,9 +41,9 @@ module rd_path #(
 
   typedef enum logic [2:0] {
     RD_IDLE,
-    RD_CMD_WAIT,   // ç­‰å¾…è¯»æŒ‡ä»¤ data_valid
-    RD_PREP,       // ç­‰å¾…è¯» FIFO ç©ºé—´ï¼Œè¯·æ±‚å‘½ä»¤
-    RD_COLLECT,    // æ•è· app_rd_data æ‹
+    RD_CMD_WAIT,   // µÈ´ı¶ÁÖ¸Áî data_valid
+    RD_PREP,       // µÈ´ı¶Á FIFO ¿Õ¼ä£¬ÇëÇóÃüÁî
+    RD_COLLECT,    // ²¶»ñ app_rd_data ÅÄ
     RD_DONE
   } state_e;
 
@@ -53,7 +53,7 @@ module rd_path #(
   logic [63:0] loop_r;
   logic [31:0] num_beats;       // len>>5
   logic [31:0] beat_cnt;
-  logic        room_ok;          // è¯» FIFO ç©ºé—´æ˜¯å¦è¶³å¤Ÿå®¹çº³æ•´ä¸ªçªå‘
+  logic        room_ok;          // ¶Á FIFO ¿Õ¼äÊÇ·ñ×ã¹»ÈİÄÉÕû¸öÍ»·¢
 
   assign room_ok = (rd_data_count + num_beats) <= RD_FIFO_DEPTH;
 
@@ -65,7 +65,7 @@ module rd_path #(
   assign rd_data_din   = app_rd_data;
   assign rd_overflow    = (state == RD_COLLECT) && app_rd_data_valid && rd_data_full;
 
-  // rd_doneï¼šæœ€åä¸€ä¸ªé¢„æœŸæ‹è¢«æ•è·æ—¶äº§ç”Ÿè„‰å†²
+  // rd_done£º×îºóÒ»¸öÔ¤ÆÚÅÄ±»²¶»ñÊ±²úÉúÂö³å
   assign rd_done = (state == RD_COLLECT) && app_rd_data_valid && !rd_data_full &&
                    (beat_cnt == (num_beats - 1'b1));
 

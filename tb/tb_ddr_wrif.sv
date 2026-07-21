@@ -15,7 +15,7 @@ module tb_ddr_wrif;
 
   localparam logic [63:0] TEST_ADDR = 64'h0000_0000_0000_1000;
 
-  // æ—¶é’Ÿ
+  // Ê±ÖÓ
   reg sys_clk_i;
   reg srio_clk;
   reg rd_clk;
@@ -29,7 +29,7 @@ module tb_ddr_wrif;
   initial rd_clk = 0;
   always #5000 rd_clk = ~rd_clk;
 
-  // 10 MHz è¯»æ¶ˆè´¹æ—¶é’Ÿï¼ˆrd_clk 10 åˆ†é¢‘ï¼‰
+  // 10 MHz ¶ÁÏû·ÑÊ±ÖÓ£¨rd_clk 10 ·ÖÆµ£©
   reg rd_clk_10m;
   reg [2:0] rd_div_cnt;
   initial begin rd_clk_10m = 0; rd_div_cnt = 0; end
@@ -42,7 +42,7 @@ module tb_ddr_wrif;
     end
   end
 
-  // å¤ä½ï¼ˆå…¨éƒ¨é«˜æœ‰æ•ˆï¼‰
+  // ¸´Î»£¨È«²¿¸ßÓĞĞ§£©
   reg sys_rst;
   reg srio_rst;
   reg rd_rst;
@@ -57,7 +57,7 @@ module tb_ddr_wrif;
     rd_rst   = 1'b0;
   end
 
-  // DUT ä¿¡å·
+  // DUT ĞÅºÅ
   logic [63:0] cmd_data;
   logic        cmd_data_vld;
   logic [31:0] rd_data_out;
@@ -67,7 +67,7 @@ module tb_ddr_wrif;
   logic        init_calib_complete;
   logic        ui_clk_out;
 
-  // DDR3 ç‰©ç†ä¿¡å·
+  // DDR3 ÎïÀíĞÅºÅ
   wire [31:0] ddr3_dq;
   wire [3:0]  ddr3_dqs_n;
   wire [3:0]  ddr3_dqs_p;
@@ -84,7 +84,7 @@ module tb_ddr_wrif;
   wire [3:0]  ddr3_dm;
   wire [0:0]  ddr3_odt;
 
-  // è¢«æµ‹è®¾è®¡
+  // ±»²âÉè¼Æ
   ddr_wrif_top u_dut (
     .sys_clk_i           (sys_clk_i),
     .sys_rst             (sys_rst),
@@ -117,7 +117,7 @@ module tb_ddr_wrif;
     .ddr3_odt            (ddr3_odt)
   );
 
-  // DDR3 è¡Œä¸ºæ¨¡å‹
+  // DDR3 ĞĞÎªÄ£ĞÍ
   ddr3_model u_ddr3_0 (
     .rst_n   (ddr3_reset_n),
     .ck      (ddr3_ck_p),
@@ -156,7 +156,7 @@ module tb_ddr_wrif;
     .odt     (ddr3_odt)
   );
 
-  // ä»»åŠ¡ï¼šå‘é€ä¸€ä¸ª 64 ä½å­—ï¼ˆæ— åå‹ï¼Œvld é«˜æŒç»­ä¸€æ‹å³æ¶ˆè€—ï¼‰
+  // ÈÎÎñ£º·¢ËÍÒ»¸ö 64 Î»×Ö£¨ÎŞ·´Ñ¹£¬vld ¸ß³ÖĞøÒ»ÅÄ¼´ÏûºÄ£©
   task automatic send_word(input logic [63:0] w);
     @(posedge srio_clk);
     cmd_data     <= w;
@@ -165,7 +165,7 @@ module tb_ddr_wrif;
     cmd_data_vld <= 1'b0;
   endtask
 
-  // ä»»åŠ¡ï¼šå‘é€å†™å¸§
+  // ÈÎÎñ£º·¢ËÍĞ´Ö¡
   task automatic send_write_frame(
     input logic [63:0] addr,
     input int          num_words
@@ -189,7 +189,7 @@ module tb_ddr_wrif;
     send_word({32'h0000_0000, FTR_MAGIC});
   endtask
 
-  // ä»»åŠ¡ï¼šå‘é€è¯»å¸§
+  // ÈÎÎñ£º·¢ËÍ¶ÁÖ¡
   task automatic send_read_frame(
     input logic [63:0] addr,
     input int          len_bytes,
@@ -210,7 +210,7 @@ module tb_ddr_wrif;
     send_word({32'h0000_0000, FTR_MAGIC});
   endtask
 
-  // æ¿€åŠ±
+  // ¼¤Àø
   int err_count;
 
   initial begin
@@ -260,19 +260,19 @@ module tb_ddr_wrif;
     $finish;
   end
 
-  // è°ƒè¯•ç›‘æ§ï¼šå†™è·¯å¾„çŠ¶æ€æœº
+  // µ÷ÊÔ¼à¿Ø£ºĞ´Â·¾¶×´Ì¬»ú
   always @(u_dut.u_wr_path.state) begin
     if (init_calib_complete)
       $display("[%0t] WR_PATH state -> %s", $time, u_dut.u_wr_path.state.name());
   end
 
-  // è°ƒè¯•ç›‘æ§ï¼šä»²è£å™¨çŠ¶æ€æœº
+  // µ÷ÊÔ¼à¿Ø£ºÖÙ²ÃÆ÷×´Ì¬»ú
   always @(u_dut.u_arb.state) begin
     if (init_calib_complete)
       $display("[%0t] ARB state -> %s  sel_wr=%b", $time, u_dut.u_arb.state.name(), u_dut.u_arb.sel_wr);
   end
 
-  // è°ƒè¯•ç›‘æ§ï¼šè§£æå™¨æ¨é€
+  // µ÷ÊÔ¼à¿Ø£º½âÎöÆ÷ÍÆËÍ
   always @(posedge srio_clk) begin
     if (u_dut.u_parse.wr_cmd_wr_en)
       $display("[%0t] PARSE push wr_cmd: din=%h", $time, u_dut.u_parse.wr_cmd_din);
@@ -280,7 +280,7 @@ module tb_ddr_wrif;
       $display("[%0t] PARSE push wr_data: din=%h", $time, u_dut.u_parse.wr_data_din);
   end
 
-  // è°ƒè¯•ç›‘æ§ï¼šå†™æŒ‡ä»¤ FIFO è¯»ä¾§
+  // µ÷ÊÔ¼à¿Ø£ºĞ´Ö¸Áî FIFO ¶Á²à
   always @(posedge ui_clk_out) begin
     if (init_calib_complete && u_dut.wr_cmd_rd_en)
       $display("[%0t] WR_CMD_FIFO rd_en=1 empty=%b", $time, u_dut.wr_cmd_empty);
@@ -288,19 +288,19 @@ module tb_ddr_wrif;
       $display("[%0t] WR_CMD_FIFO valid=1 dout=%h", $time, u_dut.wr_cmd_dout);
   end
 
-  // è°ƒè¯•ç›‘æ§ï¼šå†™æ•°æ® FIFO è®¡æ•°
+  // µ÷ÊÔ¼à¿Ø£ºĞ´Êı¾İ FIFO ¼ÆÊı
   always @(posedge ui_clk_out) begin
     if (init_calib_complete && u_dut.u_wr_path.state == u_dut.u_wr_path.WR_WAIT_DATA)
       $display("[%0t] WR_WAIT_DATA: count=%0d need=%0d", $time, u_dut.wr_data_count, u_dut.u_wr_path.num_data_words);
   end
 
-  // è°ƒè¯•ç›‘æ§ï¼šMIG å‘½ä»¤é€šé“
+  // µ÷ÊÔ¼à¿Ø£ºMIG ÃüÁîÍ¨µÀ
   always @(posedge ui_clk_out) begin
     if (init_calib_complete && u_dut.app_en)
       $display("[%0t] MIG CMD: en=1 cmd=%b addr=%h rdy=%b", $time, u_dut.app_cmd, u_dut.app_addr, u_dut.app_rdy);
   end
 
-  // è°ƒè¯•ç›‘æ§ï¼šMIG å†™æ•°æ®é€šé“ï¼ˆé€æ‹ï¼‰
+  // µ÷ÊÔ¼à¿Ø£ºMIG Ğ´Êı¾İÍ¨µÀ£¨ÖğÅÄ£©
   always @(posedge ui_clk_out) begin
     if (init_calib_complete && u_dut.app_wdf_wren)
       $display("[%0t] MIG WDF: wren=1 rdy=%b end=%b data[31:0]=%h strm_idx=%0d",
@@ -308,7 +308,7 @@ module tb_ddr_wrif;
                u_dut.app_wdf_data[31:0], u_dut.u_wr_path.strm_idx);
   end
 
-  // è¶…æ—¶çœ‹é—¨ç‹—
+  // ³¬Ê±¿´ÃÅ¹·
   initial begin
     #500_000_000;
     $display("TIMEOUT");

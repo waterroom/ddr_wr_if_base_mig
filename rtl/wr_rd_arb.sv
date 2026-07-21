@@ -1,27 +1,27 @@
-// å…±äº« MIG UI å‘½ä»¤é€šé“çš„è½®è¯¢ä»²è£å™¨ï¼ˆapp_en/app_cmd/app_addrï¼‰ã€‚
-// å†™è·¯å¾„å’Œè¯»è·¯å¾„å„è‡ªæå‡ºå‘½ä»¤è¯·æ±‚ï¼›ä»²è£å™¨é€‰æ‹©å…¶ä¸€é©±åŠ¨ MIGï¼Œ
-// ç­‰å¾… app_rdy åé”å®šï¼Œç›´åˆ°è¯¥äº‹åŠ¡çš„çªå‘å®Œæˆï¼ˆwr_done/rd_doneï¼‰
-// æ‰å‘å‡ºä¸‹ä¸€æ¡å‘½ä»¤ã€‚v1 ä¸åšæ‹çº§äº¤ç»‡ï¼ˆæ›´ç®€å•ä¸” MIG å®‰å…¨ï¼‰ã€‚
+// ¹²Ïí MIG UI ÃüÁîÍ¨µÀµÄÂÖÑ¯ÖÙ²ÃÆ÷£¨app_en/app_cmd/app_addr£©¡£
+// Ğ´Â·¾¶ºÍ¶ÁÂ·¾¶¸÷×ÔÌá³öÃüÁîÇëÇó£»ÖÙ²ÃÆ÷Ñ¡ÔñÆäÒ»Çı¶¯ MIG£¬
+// µÈ´ı app_rdy ºóËø¶¨£¬Ö±µ½¸ÃÊÂÎñµÄÍ»·¢Íê³É£¨wr_done/rd_done£©
+// ²Å·¢³öÏÂÒ»ÌõÃüÁî¡£v1 ²»×öÅÄ¼¶½»Ö¯£¨¸ü¼òµ¥ÇÒ MIG °²È«£©¡£
 `timescale 1ps/1ps
 `default_nettype none
 
 module wr_rd_arb (
   input  var logic        ui_clk,
-  input  var logic        ui_rst,        // é«˜æœ‰æ•ˆï¼ˆui_clk_sync_rstï¼‰
+  input  var logic        ui_rst,        // ¸ßÓĞĞ§£¨ui_clk_sync_rst£©
 
-  // å†™è·¯å¾„
-  input  var logic        wr_req,        // å†™å‘½ä»¤å¾…å‘é€
+  // Ğ´Â·¾¶
+  input  var logic        wr_req,        // Ğ´ÃüÁî´ı·¢ËÍ
   input  var logic [28:0] wr_addr,
-  output var logic        wr_accept,     // è„‰å†²ï¼šMIG å·²æ¥å—å†™å‘½ä»¤
-  input  var logic        wr_done,       // å†™çªå‘å®Œæˆï¼ˆæ•°æ® + endï¼‰
+  output var logic        wr_accept,     // Âö³å£ºMIG ÒÑ½ÓÊÜĞ´ÃüÁî
+  input  var logic        wr_done,       // Ğ´Í»·¢Íê³É£¨Êı¾İ + end£©
 
-  // è¯»è·¯å¾„
+  // ¶ÁÂ·¾¶
   input  var logic        rd_req,
   input  var logic [28:0] rd_addr,
   output var logic        rd_accept,
   input  var logic        rd_done,
 
-  // MIG UI å‘½ä»¤é€šé“
+  // MIG UI ÃüÁîÍ¨µÀ
   output var logic        app_en,
   output var logic [2:0]  app_cmd,
   output var logic [28:0] app_addr,
@@ -33,24 +33,24 @@ module wr_rd_arb (
 
   typedef enum logic [1:0] {
     ARB_IDLE,
-    ARB_ISS,     // æ­£åœ¨æ‹‰ app_enï¼Œç­‰å¾… app_rdy
-    ARB_BUSY     // çªå‘è¿›è¡Œä¸­ï¼Œç­‰å¾… done
+    ARB_ISS,     // ÕıÔÚÀ­ app_en£¬µÈ´ı app_rdy
+    ARB_BUSY     // Í»·¢½øĞĞÖĞ£¬µÈ´ı done
   } state_e;
 
   state_e state, state_n;
-  logic   sel_wr;     // 1 = æœ¬æ¬¡äº‹åŠ¡é€‰ä¸­å†™
-  logic   turn_wr;    // è½®è¯¢æ ‡è®°ï¼ˆä¸‹æ¬¡ IDLE è°ä¼˜å…ˆï¼‰
+  logic   sel_wr;     // 1 = ±¾´ÎÊÂÎñÑ¡ÖĞĞ´
+  logic   turn_wr;    // ÂÖÑ¯±ê¼Ç£¨ÏÂ´Î IDLE Ë­ÓÅÏÈ£©
 
   always_ff @(posedge ui_clk) begin
     if (ui_rst) begin
       state   <= ARB_IDLE;
       sel_wr  <= 1'b0;
-      turn_wr <= 1'b1;   // åˆå§‹ä¼˜å…ˆå†™
+      turn_wr <= 1'b1;   // ³õÊ¼ÓÅÏÈĞ´
     end else begin
       state <= state_n;
       case (state)
         ARB_IDLE: begin
-          // é€‰æ‹©è¯·æ±‚æ–¹ï¼šä¼˜å…ˆè½®è¯¢æ–¹ï¼Œè‹¥å¯¹æ–¹ç©ºé—²åˆ™å›é€€
+          // Ñ¡ÔñÇëÇó·½£ºÓÅÏÈÂÖÑ¯·½£¬Èô¶Ô·½¿ÕÏĞÔò»ØÍË
           if ((turn_wr && wr_req) || (!rd_req && wr_req)) begin
             sel_wr <= 1'b1;
             if (wr_req) state <= ARB_ISS;
@@ -87,7 +87,7 @@ module wr_rd_arb (
     endcase
   end
 
-  // ä»…åœ¨å‘é€é˜¶æ®µé©±åŠ¨ MIG å‘½ä»¤é€šé“
+  // ½öÔÚ·¢ËÍ½×¶ÎÇı¶¯ MIG ÃüÁîÍ¨µÀ
   logic issuing;
   assign issuing = (state == ARB_ISS);
   assign app_en   = issuing && (sel_wr ? wr_req : rd_req);

@@ -1,9 +1,9 @@
-// DDR 写路径（ui_clk 域）。
-// 从 CDC FIFO（STD 模式）弹出写指令和数据字，
-// 先将整个突发的所有拍填入本地缓存，再逐拍发出 MIG 写命令：
-// 每拍 1 条 app_cmd(WRITE) + 1 拍 app_wdf（end=1），
-// 地址 = base + strm_idx，由仲裁器在 ARB_BUSY 期间重新发起。
-// v1：假设 start_addr 32 字节对齐，len_bytes 为 32 的倍数。
+// DDR д·����ui_clk �򣩡�
+// �� CDC FIFO��STD ģʽ������дָ��������֣�
+// �Ƚ�����ͻ�������������뱾�ػ��棬�����ķ��� MIG д���
+// ÿ�� 1 �� app_cmd(WRITE) + 1 �� app_wdf��end=1����
+// ��ַ = base + strm_idx�����ٲ����� ARB_BUSY �ڼ����·���
+// v1������ start_addr 32 �ֽڶ��룬len_bytes Ϊ 32 �ı�����
 `timescale 1ps/1ps
 `default_nettype none
 
