@@ -28,7 +28,7 @@ cmd_data_vld   ──→  (帧FSM,     │  (xpm_fifo_async)          │  │
                                                         │
                                                         ▼
                                               rd_data_out[31:0]
-                                              rd_data_valid / rd_data_en
+                                              rd_data_valid（DDS 自主节奏）
 ```
 
 ## 时钟域
@@ -60,7 +60,8 @@ cmd_data_vld   ──→  (帧FSM,     │  (xpm_fifo_async)          │  │
 - 帧格式: magic `0x7E8118E7` + 48 字节头 + payload + checksum + footer `0x8F9009F8`
 - `msg_id`（word 1 低 32 位）: `0xdd20daa1` = DDR 写，`0xdd20daa2` = DDR 读
 - 写 payload: `start_addr(U64)` + `len_bytes(U64)` + `data(U64×N)`
-- 读 payload: `start_addr(U64)` + `len_bytes(U64)` + `loop(U64; 0=单次, 1=循环)`
+- 读 payload: `start_addr(U64)` + `len_bytes(U64)` + `loop(U64; 0=单次, 1=循环)` + `rate(U64, 低32位有效; DDS速率控制字)`
+- 读输出速率: `x = rate × F_rd_clk / 2^32`（字/秒），`rate=0` 暂停输出
 
 ## MIG UI 关键约定
 
@@ -80,8 +81,8 @@ cmd_data_vld   ──→  (帧FSM,     │  (xpm_fifo_async)          │  │
 3. Flow → Run Behavioral Simulation（手动，勿用 `.sim/` 下的 bat 脚本）
 4. 仿真耗时约 8–10 分钟（MIG 校准 ~88 us + 写读测试 ~7 us）
 
-TB 流程：等校准 → 发写帧（128 字节，4 拍）→ 等 MIG 写完 → 发循环读帧（loop=1）→
-以 10 MHz（`rd_clk` 10 分频）消费速率连续读 3 轮，逐字比对 → PASS/FAIL。
+TB 流程：等校准 → 发写帧（128 字节，4 拍）→ 等 MIG 写完 → 发循环读帧（loop=1, rate=10MHz DDS 控制字）→
+DUT 内部 DDS 自主节奏输出，TB 等 `rd_data_valid` 连续读 3 轮，逐字比对 → PASS/FAIL。
 
 ## 目录结构
 

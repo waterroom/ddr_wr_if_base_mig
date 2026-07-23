@@ -53,7 +53,8 @@ srio_clk       ─┤  (大端帧 FSM,提取          │                       
 
 - 总字数 `total_words = pkt_len_bytes / 8`。报文尾位于字 `total_words-1`。
 - 写(0xdd20daa1)载荷:W6=start_addr, W7=len_bytes, W8..W(8+N-1)=数据(N=len_bytes/8 字),W(8+N)=尾。
-- 读(0xdd20daa2)载荷:W6=start_addr, W7=len_bytes, W8=loop(0=单次/1=循环), W9=尾(共 10 字)。
+- 读(0xdd20daa2)载荷:W6=start_addr, W7=len_bytes, W8=loop(0=单次/1=循环), W9=rate(DDS 速率控制字,低 32 位有效), W10=尾(共 11 字)。
+  速率公式:输出字速率 x = rate × F_rd_clk / 2^32(字/秒),rate=0 时暂停输出。
 
 ## 4. MIG UI 关键约定
 
@@ -75,7 +76,7 @@ srio_clk       ─┤  (大端帧 FSM,提取          │                       
 - W2–W5:跳过(word 计数)。
 - PAYLOAD:按 msg_id 分流——
   - 写:第 1 个载荷字→`wr_addr`,第 2 个→`wr_len`,其后→`wr_data` 流(写入 `wr_data_fifo`)。载荷字计数达 `total_words-1-8` 时(数据耗尽)转 TRAILER。同时把 `{wr_len,wr_addr}` 写入 `wr_cmd_fifo`。
-  - 读:第 1 个→`rd_addr`,第 2 个→`rd_len`,第 3 个→`rd_loop`;把 `{rd_loop,rd_len,rd_addr}` 写入 `rd_cmd_fifo`。转 TRAILER。
+  - 读:第 1 个→`rd_addr`,第 2 个→`rd_len`,第 3 个→`rd_loop`,第 4 个→`rd_rate`;把 `{rd_rate,rd_loop,rd_len,rd_addr}`(256 位)写入 `rd_cmd_fifo`。转 TRAILER。
 - TRAILER:校验 `cmd_data[31:0]==32'h8F9009F8`;回 IDLE。
 - 背压:各输出 FIFO `full` 时暂停接收。
 
@@ -92,19 +93,25 @@ srio_clk       ─┤  (大端帧 FSM,提取          │                       
 - `wr_done` 仅在末拍 WDF 被接受时脉冲,通知仲裁器释放。
 
 ### 5.3 rd_path(ui_clk)
-- 输入:`rd_cmd_fifo`(192-bit: {loop[63:0],len[63:0],addr[63:0]}, STD 模式)。
+- 输入:`rd_cmd_fifo`(256-bit: {rate[63:0],loop[63:0],len[63:0],addr[63:0]}, STD 模式)。
 - FSM:`IDLE → CMD_WAIT → PREP → COLLECT → (PREP | IDLE)`。
-  - CMD_WAIT:等 `rd_cmd_valid`,锁存 addr/len/loop,算 `num_beats = len>>5`,`beat_cnt=0`。
+  - CMD_WAIT:等 `rd_cmd_valid`,锁存 addr/len/loop/rate,算 `num_beats = len>>5`,`beat_cnt=0`;
+    输出 `rate_out[31:0]` 并翻转 `rate_toggle`(通知 rd_clk 域更新速率)。
   - PREP:检查 `rd_data_fifo` 空间(`room_ok`),拉 `rd_req`,地址 = `addr[33:5] + beat_cnt×8`。
   - COLLECT:每 `app_rd_data_valid` 把 `app_rd_data[255:0]` 写入 `rd_data_fifo`,`beat_cnt++`。
     非末拍回 PREP 发下一拍命令;末拍:loop≠0 回 PREP 循环,loop=0 回 IDLE。
 - `rd_done` 在末拍数据捕获时脉冲。
 - 节流:`room_ok = (rd_data_count + num_beats) <= RD_FIFO_DEPTH`,空间不足时 PREP 等待。
 
-### 5.4 rd_data_fifo(ui_clk→rd_clk)
+### 5.4 rd_data_fifo + DDS 速率控制(ui_clk→rd_clk)
 - `xpm_fifo_async`,WRITE_DATA_WIDTH=256,READ_DATA_WIDTH=32,**STD 模式**,深度 512。
 - STD 模式:`rd_en` 拉高后延 1 拍 `data_valid` 有效,`dout` 在 `data_valid` 时有效。
-- 输出:`rd_data_out[31:0]`、`rd_data_valid`(= FIFO `data_valid`)、`rd_data_en`(消费端拉)、`rd_data_empty`。
+- **DDS 相位累加器**(rd_clk 域):32 位累加器每拍加 `rate_rd`,溢出(进位)时弹出 1 个 32-bit 字。
+  输出字速率 = `rate_rd × F_rd_clk / 2^32`;`rate_rd=0` 时永不溢出,暂停输出。
+- 速率 CDC:`rd_path` 输出 `rate_out[31:0]` + `rate_toggle`(ui_clk 域);
+  rd_clk 域三拍同步 toggle,边沿捕获 rate 值。
+- 输出:`rd_data_out[31:0]`、`rd_data_valid`(= FIFO `data_valid`)、`rd_data_empty`。
+  无外部 `rd_data_en` 端口,输出节奏完全由 DDS 自主控制。
 - 256→32 拆分由 XPM 非对称宽度自动完成(每 MIG beat 出 8 个 32-bit 字)。
 
 ### 5.5 wr_rd_arb(ui_clk)
@@ -132,9 +139,8 @@ module ddr_wrif_top (
   input  var logic        rd_rst,          // 高有效
   input  var logic [63:0] cmd_data,        // SRIO 指令流(大端 64 位字)
   input  var logic        cmd_data_vld,
-  output var logic [31:0] rd_data_out,     // 读数据输出(32 位, rd_clk 域)
+  output var logic [31:0] rd_data_out,     // 读数据输出(32 位, rd_clk 域, DDS 自主节奏)
   output var logic        rd_data_valid,   // STD FIFO data_valid
-  input  var logic        rd_data_en,      // 消费者弹出使能
   output var logic        rd_data_empty,
   output var logic        init_calib_complete,
   output var logic        ui_clk_out,
@@ -148,9 +154,10 @@ module ddr_wrif_top (
 
 - `tb/tb_ddr_wrif.sv`:例化 `ddr_wrif_top` + MIG `MT41J256M16` + 2× `ddr3_model`。
 - 行为时钟:`sys_clk_i`(200M)、`srio_clk`(156.25M)、`rd_clk`(100M);`ui_clk` 取自 MIG(125 MHz)。
-- 读消费时钟:`rd_clk_10m`(10 MHz,rd_clk 10 分频),模拟实际消费速率。
+- 读输出速率由 DDS 控制:TB 在读帧 W9 下发速率控制字(如 10 MHz@100 MHz rd_clk → `rate=32'h0CCC_CCCD`),
+  DUT 内部 DDS 自主节奏输出,无外部 `rd_data_en`。
 - 流程:等 `init_calib_complete` → 发写包(128 字节, 4 拍) → 等 MIG 写完 →
-  发循环读包(loop=1) → 在 `rd_clk_10m` 域连续读 3 轮,逐字校验 → PASS/FAIL。
+  发循环读包(loop=1, rate=TEST_RATE) → 等 `rd_data_valid` 连续读 3 轮,逐字校验 → PASS/FAIL。
 - 通过 Vivado GUI:把 `tb/tb_ddr_wrif.sv` 设为 `sim_1` 顶层,Run Behavioral Simulation。
 - MIG 校准约 88 us,写读测试约 7 us,总仿真约 100 us。
 

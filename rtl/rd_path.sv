@@ -14,9 +14,9 @@ module rd_path #(
   input  var logic         ui_rst,            // 高有效
   input  var logic         init_calib_complete,
 
-  // 读指令 FIFO（读侧，ui_clk，STD 模式）
+  // 读指令 FIFO（读侧，ui_clk，STD 模式，256 位）
   output var logic         rd_cmd_rd_en,
-  input  var logic [191:0] rd_cmd_dout,
+  input  var logic [255:0] rd_cmd_dout,
   input  var logic         rd_cmd_empty,
   input  var logic         rd_cmd_valid,     // rd_en 后延 1 拍有效
 
@@ -36,7 +36,11 @@ module rd_path #(
   input  var logic [255:0] app_rd_data,
   input  var logic         app_rd_data_valid,
 
-  output var logic         rd_overflow
+  output var logic         rd_overflow,
+
+  // 读取速率（DDS 控制字，低 32 位有效）+ 更新翻转
+  output var logic [31:0]  rate_out,
+  output var logic         rate_toggle
 );
 
   typedef enum logic [2:0] {
@@ -51,6 +55,7 @@ module rd_path #(
   logic [63:0] addr_r;
   logic [63:0] len_r;
   logic [63:0] loop_r;
+  logic [31:0] rate_r;
   logic [31:0] num_beats;       // len>>5
   logic [31:0] beat_cnt;
   logic        room_ok;          // 读 FIFO 空间是否足够容纳整个突发
@@ -75,8 +80,11 @@ module rd_path #(
       addr_r    <= '0;
       len_r     <= '0;
       loop_r    <= '0;
+      rate_r    <= '0;
       num_beats <= '0;
       beat_cnt  <= '0;
+      rate_out  <= '0;
+      rate_toggle <= 1'b0;
     end else begin
       state <= state_n;
       case (state)
@@ -87,8 +95,11 @@ module rd_path #(
             loop_r    <= rd_cmd_dout[191:128];
             len_r     <= rd_cmd_dout[127:64];
             addr_r    <= rd_cmd_dout[63:0];
+            rate_r    <= rd_cmd_dout[223:192];
             num_beats <= rd_cmd_dout[127:64] >> 5;
             beat_cnt  <= '0;
+            rate_out  <= rd_cmd_dout[223:192];
+            rate_toggle <= ~rate_toggle;
           end
         end
 

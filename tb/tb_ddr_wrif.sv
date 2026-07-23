@@ -8,6 +8,9 @@ module tb_ddr_wrif;
   localparam int RD_32_COUNT  = WR_LEN_BYTES / 4;
   localparam int LOOP_ROUNDS  = 3;
 
+  // DDS 速率控制字：10 MHz @ rd_clk=100 MHz → rate = 10M×2^32/100M
+  localparam logic [31:0] TEST_RATE = 32'h0CCC_CCCD;
+
   localparam logic [31:0] HDR_MAGIC = 32'h7E8118E7;
   localparam logic [31:0] FTR_MAGIC = 32'h8F9009F8;
   localparam logic [31:0] MSG_WRITE = 32'hdd20daa1;
@@ -29,19 +32,6 @@ module tb_ddr_wrif;
   initial rd_clk = 0;
   always #5000 rd_clk = ~rd_clk;
 
-  // 10 MHz 读消费时钟（rd_clk 10 分频）
-  reg rd_clk_10m;
-  reg [2:0] rd_div_cnt;
-  initial begin rd_clk_10m = 0; rd_div_cnt = 0; end
-  always @(posedge rd_clk) begin
-    if (rd_div_cnt == 3'd4) begin
-      rd_div_cnt  <= '0;
-      rd_clk_10m <= ~rd_clk_10m;
-    end else begin
-      rd_div_cnt <= rd_div_cnt + 3'd1;
-    end
-  end
-
   // 复位（全部高有效）
   reg sys_rst;
   reg srio_rst;
@@ -62,7 +52,6 @@ module tb_ddr_wrif;
   logic        cmd_data_vld;
   logic [31:0] rd_data_out;
   logic        rd_data_valid;
-  logic        rd_data_en;
   logic        rd_data_empty;
   logic        init_calib_complete;
   logic        ui_clk_out;
@@ -96,7 +85,6 @@ module tb_ddr_wrif;
     .cmd_data_vld        (cmd_data_vld),
     .rd_data_out         (rd_data_out),
     .rd_data_valid       (rd_data_valid),
-    .rd_data_en          (rd_data_en),
     .rd_data_empty       (rd_data_empty),
     .init_calib_complete (init_calib_complete),
     .ui_clk_out          (ui_clk_out),
@@ -189,14 +177,15 @@ module tb_ddr_wrif;
     send_word({32'h0000_0000, FTR_MAGIC});
   endtask
 
-  // 任务：发送读帧
+  // 任务：发送读帧（含速率字段）
   task automatic send_read_frame(
     input logic [63:0] addr,
     input int          len_bytes,
-    input logic [63:0] loop_val
+    input logic [63:0] loop_val,
+    input logic [31:0] rate_val
   );
     int total_bytes;
-    total_bytes = 10 * 8;
+    total_bytes = 11 * 8;
 
     send_word({HDR_MAGIC, 32'(total_bytes)});
     send_word({32'h0000_0000, MSG_READ});
@@ -207,6 +196,7 @@ module tb_ddr_wrif;
     send_word(addr);
     send_word(64'(len_bytes));
     send_word(loop_val);
+    send_word({32'h0000_0000, rate_val});
     send_word({32'h0000_0000, FTR_MAGIC});
   endtask
 
@@ -216,7 +206,6 @@ module tb_ddr_wrif;
   initial begin
     cmd_data     = '0;
     cmd_data_vld = 1'b0;
-    rd_data_en   = 1'b0;
     err_count    = 0;
 
     $display("=== tb_ddr_wrif: waiting for calibration ===");
@@ -229,24 +218,20 @@ module tb_ddr_wrif;
     $display("[%0t] write frame sent, waiting for MIG write complete", $time);
     #5_000_000;
 
-    $display("[%0t] sending loop-read frame (loop=1, %0d rounds)", $time, LOOP_ROUNDS);
-    send_read_frame(TEST_ADDR, WR_LEN_BYTES, 64'd1);
+    $display("[%0t] sending loop-read frame (loop=1, rate=0x%08h, %0d rounds)", $time, TEST_RATE, LOOP_ROUNDS);
+    send_read_frame(TEST_ADDR, WR_LEN_BYTES, 64'd1, TEST_RATE);
 
-    $display("[%0t] waiting for read data", $time);
+    $display("[%0t] waiting for read data (DDS paced)", $time);
 
     for (int r = 0; r < LOOP_ROUNDS; r++) begin
       for (int i = 0; i < RD_32_COUNT; i++) begin
-        @(posedge rd_clk_10m);
-        while (rd_data_empty) @(posedge rd_clk_10m);
-        rd_data_en = 1'b1;
-        @(posedge rd_clk);
-        rd_data_en = 1'b0;
         while (!rd_data_valid) @(posedge rd_clk);
         #1;
         if (rd_data_out !== 32'(i)) begin
           $display("MISMATCH round %0d word %0d: got %08h, exp %08h", r, i, rd_data_out, 32'(i));
           err_count++;
         end
+        @(posedge rd_clk);
       end
       $display("[%0t] round %0d done", $time, r);
     end

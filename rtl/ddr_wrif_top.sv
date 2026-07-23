@@ -1,32 +1,31 @@
-// DDR ¶ÁÐ´½Ó¿Ú¶¥²ã¡£ÊµÀý»¯ MIG£¨MT41J256M16£©¡¢SRIO Ö¸Áî½âÎöÆ÷¡¢
-// Ð´/¶ÁÂ·¾¶¡¢¹²Ïí MIG ÃüÁîÍ¨µÀµÄÂÖÑ¯ÖÙ²ÃÆ÷£¬ÒÔ¼°ËùÓÐ¿çÊ±ÖÓÓò XPM FIFO¡£
+// DDR ï¿½ï¿½Ð´ï¿½Ó¿Ú¶ï¿½ï¿½ã¡£Êµï¿½ï¿½ï¿½ï¿½ MIGï¿½ï¿½MT41J256M16ï¿½ï¿½ï¿½ï¿½SRIO Ö¸ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+// Ð´/ï¿½ï¿½Â·ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ MIG ï¿½ï¿½ï¿½ï¿½Í¨ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ñ¯ï¿½Ù²ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ô¼ï¿½ï¿½ï¿½ï¿½Ð¿ï¿½Ê±ï¿½ï¿½ï¿½ï¿½ XPM FIFOï¿½ï¿½
 `timescale 1ps/1ps
 `default_nettype none
 
 module ddr_wrif_top (
-  // Ê±ÖÓÓë¸´Î»£¨È«²¿¸ßÓÐÐ§£©
-  input  var logic        sys_clk_i,       // 200 MHz£¨Çý¶¯ MIG£©
-  input  var logic        sys_rst,         // ¸ßÓÐÐ§£¨ÄÚ²¿È¡·´ËÍ MIG£©
+  // Ê±ï¿½ï¿½ï¿½ë¸´Î»ï¿½ï¿½È«ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ð§ï¿½ï¿½
+  input  var logic        sys_clk_i,       // 200 MHzï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ MIGï¿½ï¿½
+  input  var logic        sys_rst,         // ï¿½ï¿½ï¿½ï¿½Ð§ï¿½ï¿½ï¿½Ú²ï¿½È¡ï¿½ï¿½ï¿½ï¿½ MIGï¿½ï¿½
   input  var logic        srio_clk,        // 156.25 MHz
-  input  var logic        srio_rst,        // ¸ßÓÐÐ§
+  input  var logic        srio_rst,        // ï¿½ï¿½ï¿½ï¿½Ð§
   input  var logic        rd_clk,          // 100 MHz
-  input  var logic        rd_rst,          // ¸ßÓÐÐ§
+  input  var logic        rd_rst,          // ï¿½ï¿½ï¿½ï¿½Ð§
 
-  // SRIO Ö¸ÁîÁ÷£¨´ó¶Ë 64 Î»×Ö£¬ÎÞ·´Ñ¹£©
+  // SRIO Ö¸ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ 64 Î»ï¿½Ö£ï¿½ï¿½Þ·ï¿½Ñ¹ï¿½ï¿½
   input  var logic [63:0] cmd_data,
   input  var logic        cmd_data_vld,
 
-  // ¶ÁÊý¾ÝÊä³öÖÁÏû·ÑÕß£¨32 Î»£¬100 MHz Óò£©
+  // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ß£ï¿½32 Î»ï¿½ï¿½rd_clk ï¿½ï¿½DDS ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½à£©
   output var logic [31:0] rd_data_out,
   output var logic        rd_data_valid,
-  input  var logic        rd_data_en,      // Ïû·ÑÕßµ¯³öÊ¹ÄÜ
   output var logic        rd_data_empty,
 
   // ×´Ì¬
   output var logic        init_calib_complete,
   output var logic        ui_clk_out,
 
-  // DDR3 ÎïÀíÒý½Å£¨Ö±Í¨ÖÁ MIG£©
+  // DDR3 ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Å£ï¿½Ö±Í¨ï¿½ï¿½ MIGï¿½ï¿½
   inout  wire  [31:0]    ddr3_dq,
   inout  wire  [3:0]     ddr3_dqs_n,
   inout  wire  [3:0]     ddr3_dqs_p,
@@ -44,12 +43,12 @@ module ddr_wrif_top (
   output wire  [0:0]     ddr3_odt
 );
 
-  // ---- ÓòÄÚÍ¬²½¸´Î»£¨µ¥¼¶£»ÉÏ°åÊ±Ðè¼Ó 2 ¼¶ FF Í¬²½£© ----
+  // ---- ï¿½ï¿½ï¿½ï¿½Í¬ï¿½ï¿½ï¿½ï¿½Î»ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ï°ï¿½Ê±ï¿½ï¿½ï¿½ 2 ï¿½ï¿½ FF Í¬ï¿½ï¿½ï¿½ï¿½ ----
   logic srio_rst_sync, rd_rst_sync;
   always_ff @(posedge srio_clk) srio_rst_sync <= srio_rst;
   always_ff @(posedge rd_clk)   rd_rst_sync   <= rd_rst;
 
-  // ---- MIG ÓÃ»§½Ó¿ÚÐÅºÅ ----
+  // ---- MIG ï¿½Ã»ï¿½ï¿½Ó¿ï¿½ï¿½Åºï¿½ ----
   logic [28:0]  app_addr;
   logic [2:0]   app_cmd;
   logic         app_en;
@@ -71,38 +70,42 @@ module ddr_wrif_top (
   logic ui_rst;
   assign ui_rst = ui_clk_sync_rst | ~mig_calib_done;
 
-  // ---- ½âÎöÆ÷ -> CDC FIFO£¨srio_clk -> ui_clk£© ----
+  // ---- ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ -> CDC FIFOï¿½ï¿½srio_clk -> ui_clkï¿½ï¿½ ----
   logic        wr_cmd_full, wr_cmd_wr_en;
   logic [127:0] wr_cmd_din;
   logic        wr_data_full, wr_data_wr_en;
   logic [63:0] wr_data_din;
   logic        rd_cmd_full, rd_cmd_wr_en;
-  logic [191:0] rd_cmd_din;
+  logic [255:0] rd_cmd_din;
 
-  // Ð´Ö¸Áî FIFO£¨128 Î»¶Ô³Æ£©
+  // Ð´Ö¸ï¿½ï¿½ FIFOï¿½ï¿½128 Î»ï¿½Ô³Æ£ï¿½
   logic        wr_cmd_rd_en;
   logic [127:0] wr_cmd_dout;
   logic        wr_cmd_empty;
   logic        wr_cmd_valid;
-  // Ð´Êý¾Ý FIFO£¨64 Î»¶Ô³Æ£©
+  // Ð´ï¿½ï¿½ï¿½ï¿½ FIFOï¿½ï¿½64 Î»ï¿½Ô³Æ£ï¿½
   logic        wr_data_rd_en;
   logic [63:0] wr_data_dout;
   logic        wr_data_empty;
   logic        wr_data_valid;
   logic [31:0] wr_data_count;
-  // ¶ÁÖ¸Áî FIFO£¨192 Î»¶Ô³Æ£©
+  // ï¿½ï¿½Ö¸ï¿½ï¿½ FIFOï¿½ï¿½256 Î»ï¿½Ô³Æ£ï¿½
   logic        rd_cmd_rd_en;
-  logic [191:0] rd_cmd_dout;
+  logic [255:0] rd_cmd_dout;
   logic        rd_cmd_empty;
   logic        rd_cmd_valid;
 
-  // ---- ÖÙ²ÃÆ÷ <-> Â·¾¶ ----
+  // ---- ï¿½Ù²ï¿½ï¿½ï¿½ <-> Â·ï¿½ï¿½ ----
   logic        wr_req, wr_accept, wr_done;
   logic [28:0] wr_addr;
   logic        rd_req, rd_accept, rd_done;
   logic [28:0] rd_addr;
 
-  // ---- ¶ÁÊä³öÒì²½ FIFO£¨ui_clk -> rd_clk£¬256 -> 32£© ----
+  // ---- ï¿½ï¿½È¡ï¿½ï¿½ï¿½Ê£ï¿½ui_clk ï¿½ï¿½ -> rd_clk ï¿½ï¿½ ----
+  logic [31:0] rate_ui;
+  logic        rate_toggle_ui;
+
+  // ---- ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ì²½ FIFOï¿½ï¿½ui_clk -> rd_clkï¿½ï¿½256 -> 32ï¿½ï¿½ ----
   logic        rd_fifo_wr_en, rd_fifo_full;
   logic [255:0] rd_fifo_din;
   logic [31:0] rd_fifo_wr_count;
@@ -110,7 +113,7 @@ module ddr_wrif_top (
   logic [31:0] rd_fifo_dout;
 
   // =========================================================================
-  // MIG ÊµÀý£¨²»¿ÉÐÞ¸ÄµÄ IP ·â×° MT41J256M16£©
+  // MIG Êµï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Þ¸Äµï¿½ IP ï¿½ï¿½×° MT41J256M16ï¿½ï¿½
   // =========================================================================
   MT41J256M16 u_mig (
     .ddr3_dq             (ddr3_dq),
@@ -156,7 +159,7 @@ module ddr_wrif_top (
   );
 
   // =========================================================================
-  // SRIO Ö¸Áî½âÎöÆ÷£¨srio_clk£©
+  // SRIO Ö¸ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½srio_clkï¿½ï¿½
   // =========================================================================
   logic frame_err;
   srio_cmd_parse u_parse (
@@ -174,7 +177,7 @@ module ddr_wrif_top (
   );
 
   // =========================================================================
-  // CDC FIFO£¨srio_clk -> ui_clk£©
+  // CDC FIFOï¿½ï¿½srio_clk -> ui_clkï¿½ï¿½
   // =========================================================================
   async_fifo_xpm #(.WRITE_DATA_WIDTH(128), .READ_DATA_WIDTH(128),
                    .FIFO_WRITE_DEPTH(16), .PROG_FULL_THRESH(11))
@@ -214,7 +217,7 @@ module ddr_wrif_top (
     .rd_data_count (wr_data_count)
   );
 
-  async_fifo_xpm #(.WRITE_DATA_WIDTH(192), .READ_DATA_WIDTH(192),
+  async_fifo_xpm #(.WRITE_DATA_WIDTH(256), .READ_DATA_WIDTH(256),
                    .FIFO_WRITE_DEPTH(16), .PROG_FULL_THRESH(11))
   u_rd_cmd_fifo (
     .rst           (ui_rst),
@@ -234,7 +237,7 @@ module ddr_wrif_top (
   );
 
   // =========================================================================
-  // Ð´/¶ÁÂ·¾¶ + ÖÙ²ÃÆ÷£¨ui_clk£©
+  // Ð´/ï¿½ï¿½Â·ï¿½ï¿½ + ï¿½Ù²ï¿½ï¿½ï¿½ï¿½ï¿½ui_clkï¿½ï¿½
   // =========================================================================
   wr_path u_wr_path (
     .ui_clk              (ui_clk),
@@ -278,7 +281,9 @@ module ddr_wrif_top (
     .rd_data_count       (rd_fifo_wr_count),
     .app_rd_data         (app_rd_data),
     .app_rd_data_valid   (app_rd_data_valid),
-    .rd_overflow         ()
+    .rd_overflow         (),
+    .rate_out            (rate_ui),
+    .rate_toggle         (rate_toggle_ui)
   );
 
   wr_rd_arb u_arb (
@@ -299,7 +304,35 @@ module ddr_wrif_top (
   );
 
   // =========================================================================
-  // ¶ÁÊä³öÒì²½ FIFO£¨ui_clk -> rd_clk£¬256 -> 32£¬XPM ·Ç¶Ô³Æ£¬STD Ä£Ê½£©
+  // ï¿½ï¿½È¡ï¿½ï¿½ï¿½ï¿½ CDCï¿½ï¿½ui_clk -> rd_clkï¿½ï¿½+ DDS ï¿½ï¿½Î»ï¿½Û¼ï¿½ï¿½ï¿½
+  // =========================================================================
+  (* ASYNC_REG = "TRUE" *) logic [2:0]  rate_tgl_sync;
+  logic [31:0] rate_rd;
+  logic [31:0] dds_acc;
+  logic        dds_carry;
+
+  always_ff @(posedge rd_clk) begin
+    if (rd_rst_sync) begin
+      rate_tgl_sync <= '0;
+      rate_rd       <= '0;
+    end else begin
+      rate_tgl_sync <= {rate_tgl_sync[1:0], rate_toggle_ui};
+      if (rate_tgl_sync[2] != rate_tgl_sync[1])
+        rate_rd <= rate_ui;
+    end
+  end
+
+  always_ff @(posedge rd_clk) begin
+    if (rd_rst_sync) begin
+      dds_acc   <= '0;
+      dds_carry <= 1'b0;
+    end else begin
+      {dds_carry, dds_acc} <= {1'b0, dds_acc} + {1'b0, rate_rd};
+    end
+  end
+
+  // =========================================================================
+  // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ì²½ FIFOï¿½ï¿½ui_clk -> rd_clkï¿½ï¿½256 -> 32ï¿½ï¿½XPM ï¿½Ç¶Ô³Æ£ï¿½STD Ä£Ê½ï¿½ï¿½
   // =========================================================================
   logic rd_fifo_data_valid;
 
@@ -322,11 +355,11 @@ module ddr_wrif_top (
     .rd_data_count ()
   );
 
-  // STD Ä£Ê½£ºrd_en ºóÑÓ 1 ÅÄ data_valid ÓÐÐ§£¬°´ valid Êä³ö
+  // DDS ï¿½ï¿½ï¿½Ê±ï¿½ï¿½ï¿½ï¿½Ò»ï¿½Ö£ï¿½rate=0 ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Í£ï¿½ï¿½ï¿½ï¿½ï¿½
+  assign rd_fifo_rd_en = dds_carry && !rd_fifo_empty;
   assign rd_data_out   = rd_fifo_dout;
   assign rd_data_valid = rd_fifo_data_valid;
   assign rd_data_empty = rd_fifo_empty;
-  assign rd_fifo_rd_en = rd_data_en && !rd_fifo_empty;
 
 endmodule
 
