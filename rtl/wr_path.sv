@@ -133,7 +133,9 @@ module wr_path #(
   always_comb begin
     case (state)
       WR_IDLE:      state_n = wr_cmd_rd_en ? WR_CMD_WAIT : WR_IDLE;
-      WR_CMD_WAIT:  state_n = wr_cmd_valid ? WR_WAIT_DATA : WR_CMD_WAIT;
+      WR_CMD_WAIT:  state_n = wr_cmd_valid
+                              ? ((wr_cmd_dout[127:64] >> 5) == 0 ? WR_IDLE : WR_WAIT_DATA)
+                              : WR_CMD_WAIT;
       WR_WAIT_DATA: state_n = (wr_data_count >= num_data_words) ? WR_FILL : WR_WAIT_DATA;
       WR_FILL:      state_n = (fill_word_idx == num_data_words) ? WR_REQ : WR_FILL;
       WR_REQ:       state_n = wr_accept ? WR_STRM : WR_REQ;

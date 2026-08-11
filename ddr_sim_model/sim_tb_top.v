@@ -224,7 +224,7 @@ module sim_tb_top;
   // Auto-stop after calibration
   initial begin
     wait(init_calib_complete == 1'b1);
-    $display("[%0t] Calibration done, waiting 10ms for traffic gen...", $time);
+    $display("[%0t] Calibration done, waiting 10us for traffic gen...", $time);
     #10000000; // 10ms at 1ps resolution
     $display("[%0t] Simulation timeout - stopping", $time);
     $finish;

@@ -8,7 +8,7 @@ module tb_ddr_wrif;
   localparam int RD_32_COUNT  = WR_LEN_BYTES / 4;
   localparam int LOOP_ROUNDS  = 3;
 
-  // DDS 速率控制字：10 MHz @ rd_clk=100 MHz → rate = 10M×2^32/100M
+  // DDS 速率控制字：5 MHz @ rd_clk=100 MHz → rate = 5M×2^32/100M
   localparam logic [31:0] TEST_RATE = 32'h0CCC_CCCD;
 
   localparam logic [31:0] HDR_MAGIC = 32'h7E8118E7;

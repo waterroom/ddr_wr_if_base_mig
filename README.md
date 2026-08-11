@@ -57,7 +57,7 @@ cmd_data_vld   ──→  (帧FSM,     │  (xpm_fifo_async)          │  │
 
 详见 `doc/srio下发指令协议.xlsx`。
 
-- 帧格式: magic `0x7E8118E7` + 48 字节头 + payload + checksum + footer `0x8F9009F8`
+- 帧格式: 48 字节报文头(magic `0x7E8118E7` 位于头首 4 字节)+ payload + checksum + footer `0x8F9009F8`
 - `msg_id`（word 1 低 32 位）: `0xdd20daa1` = DDR 写，`0xdd20daa2` = DDR 读
 - 写 payload: `start_addr(U64)` + `len_bytes(U64)` + `data(U64×N)`
 - 读 payload: `start_addr(U64)` + `len_bytes(U64)` + `loop(U64; 0=单次, 1=循环)` + `rate(U64, 低32位有效; DDS速率控制字)`
@@ -79,9 +79,9 @@ cmd_data_vld   ──→  (帧FSM,     │  (xpm_fifo_async)          │  │
 1. `vivado ddr_wrif_basd_mig.xpr` 打开工程
 2. 确认 `tb/tb_ddr_wrif.sv` 为 `sim_1` 顶层（Settings → Simulation）
 3. Flow → Run Behavioral Simulation（手动，勿用 `.sim/` 下的 bat 脚本）
-4. 仿真耗时约 8–10 分钟（MIG 校准 ~88 us + 写读测试 ~7 us）
+4. 仿真耗时约 8–10 分钟（MIG 校准 ~88 us + 写读测试 ~26 us）
 
-TB 流程：等校准 → 发写帧（128 字节，4 拍）→ 等 MIG 写完 → 发循环读帧（loop=1, rate=10MHz DDS 控制字）→
+TB 流程：等校准 → 发写帧（128 字节，4 拍）→ 等 MIG 写完 → 发循环读帧（loop=1, rate=5MHz DDS 控制字）→
 DUT 内部 DDS 自主节奏输出，TB 等 `rd_data_valid` 连续读 3 轮，逐字比对 → PASS/FAIL。
 
 ## 目录结构

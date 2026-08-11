@@ -1,29 +1,38 @@
-// SRIO Ö¸ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½srio_clk ï¿½ò£©¡ï¿½
-// ï¿½ï¿½ï¿½ï¿½ 64 Î»ï¿½ï¿½ï¿½ï¿½Ö£ï¿½B0 -> [63:56]ï¿½ï¿½ï¿½ï¿½Í¨ï¿½ï¿½ cmd_data/cmd_data_vld ï¿½ï¿½ï¿½ë¡£
-// ï¿½Þ·ï¿½Ñ¹ï¿½ï¿½cmd_data_vld ï¿½ß¼ï¿½ï¿½ï¿½ï¿½Ä£ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½è±£Ö¤ FIFO ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
-// ï¿½ï¿½ï¿½ï¿½ doc/srioï¿½Â·ï¿½Ö¸ï¿½ï¿½Ð­ï¿½ï¿½.xlsx ï¿½Ðµï¿½Ö¡Ð­ï¿½é£º
-//   Ö¡Í· 0x7E8118E7 | 48 ï¿½Ö½ï¿½Í· | ï¿½Øºï¿½ | Ð£ï¿½ï¿½ | Ö¡Î² 0x8F9009F8
-// ï¿½ï¿½ï¿½ï¿½ÎªÐ´Ö¸ï¿½ï¿½+FIFO (0xdd20daa1) ï¿½ï¿½ï¿½Ö¸ï¿½ï¿½ (0xdd20daa2)ï¿½ï¿½
-// v1 ï¿½æ±¾ï¿½ï¿½Ð£ï¿½é±£ï¿½ï¿½ï¿½Ö¶Îºï¿½Ð£ï¿½ï¿½Í£ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ö¡Í·/Ö¡Î²ï¿½ï¿½ï¿½ë¡£
+// SRIO Ö¸Áî½âÎöÆ÷(srio_clk Óò)¡£
+// ÊäÈë 64 Î»´ó¶Ë×ÖÁ÷(B0 -> [63:56]),Í¨¹ý cmd_data/cmd_data_vld ÊäÈë¡£
+// ±³Ñ¹:ÈÎÒ»Êä³ö FIFO ÂúÊ±ÔÝÍ£½ÓÊÕ(accept À­µÍ,·¢ËÍ¶ËµÈ´ý)¡£
+// Ð­Òé¼û doc/srioÏÂ·¢Ö¸ÁîÐ­Òé.xlsx ÖÐµÄÖ¡¸ñÊ½:
+//   Ö¡Í· 0x7E8118E7 | 48 ×Ö½ÚÍ· | ÔØºÉ | Ð£ÑéºÍ | Ö¡Î² 0x8F9009F8
+// Ö§³ÖÐ´Ö¸Áî(0xdd20daa1)Óë¶ÁÖ¸Áî(0xdd20daa2)¡£
+// v1:²»Ð£Ñé±£Áô×Ö¶ÎÓëÐ£ÑéºÍ,½ö°´Ö¡Í·/Ö¡Î²¶ÔÆë;
+//     ·Ç·¨Ö¡(Ð´ len=0/·Ç 32B ±¶Êý/³¬ MAX_WR_LEN_BYTES,¶Á len=0/·Ç 32B ±¶Êý)
+//     ÕûÖ¡¶ªÆú,²»ÍÆÈëÈÎºÎ FIFO¡£
 `timescale 1ps/1ps
 `default_nettype none
 
-module srio_cmd_parse (
+module srio_cmd_parse #(
+  parameter int MAX_WR_LEN_BYTES = 1024   // Ð´Í»·¢³¤¶ÈÉÏÏÞ(¶ÔÓ¦ wr_path MAX_BEATS=32)
+)(
   input  var logic        srio_clk,
-  input  var logic        srio_rst,      // ï¿½ï¿½ï¿½ï¿½Ð§ï¿½ï¿½Î»
+  input  var logic        srio_rst,      // ¸ßÓÐÐ§¸´Î»
 
   input  var logic [63:0] cmd_data,
   input  var logic        cmd_data_vld,
 
-  // Ð´Ö¸ï¿½ï¿½ FIFOï¿½ï¿½128 Î»ï¿½ï¿½{len[63:0], addr[63:0]}ï¿½ï¿½
+  // ±³Ñ¹:Êä³ö FIFO ÂúÖ¸Ê¾(ÈÎÒ»Âú¼´ÔÝÍ£½ÓÊÕ)
+  input  var logic        wr_cmd_full,
+  input  var logic        wr_data_full,
+  input  var logic        rd_cmd_full,
+
+  // Ð´Ö¸Áî FIFO:128 Î»,{len[63:0], addr[63:0]}
   output var logic        wr_cmd_wr_en,
   output var logic [127:0] wr_cmd_din,
 
-  // Ð´ï¿½ï¿½ï¿½ï¿½ FIFOï¿½ï¿½64 Î»ï¿½ï¿½ï¿½ï¿½ï¿½Ö£ï¿½
+  // Ð´Êý¾Ý FIFO:64 Î»,Êý¾Ý×Ö
   output var logic        wr_data_wr_en,
   output var logic [63:0] wr_data_din,
 
-  // ï¿½ï¿½Ö¸ï¿½ï¿½ FIFOï¿½ï¿½256 Î»ï¿½ï¿½{rate[63:0], loop[63:0], len[63:0], addr[63:0]}ï¿½ï¿½
+  // ¶ÁÖ¸Áî FIFO:256 Î»,{rate[63:0], loop[63:0], len[63:0], addr[63:0]}
   output var logic        rd_cmd_wr_en,
   output var logic [255:0] rd_cmd_din,
 
@@ -41,21 +50,22 @@ module srio_cmd_parse (
   } state_e;
 
   state_e              state, state_n;
-  logic [15:0]         total_words;   // Ö¡ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½frame_len >> 3ï¿½ï¿½
-  logic [15:0]         widx;          // Ö¡ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ 0 ï¿½ï¿½Ê¼ï¿½ï¿½
+  logic [15:0]         total_words;   // Ö¡ÄÚ×Ü×ÖÊý(Ö¡³¤ >> 3)
+  logic [15:0]         widx;          // Ö¡ÄÚ×ÖÐòºÅ(´Ó 0 ¿ªÊ¼)
   logic [31:0]         msg_id;
   logic [63:0]         wr_addr_r, wr_len_r;
   logic [63:0]         rd_addr_r, rd_len_r, rd_loop_r, rd_rate_r;
   logic                is_write, is_read;
+  logic                drop;          // µ±Ç°Ö¡·Ç·¨,ÕûÖ¡¶ªÆú
 
   logic trailer_word;
   assign trailer_word = (widx == (total_words - 1'b1));
 
-  // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½vld ï¿½ß¼ï¿½ï¿½ï¿½ï¿½ï¿½
+  // ÊäÈëÁ÷½ÓÊÜÌõ¼þ:ÓÐÐ§ + Êä³ö FIFO ¾ùÎ´Âú(±³Ñ¹)
   logic accept;
-  assign accept = cmd_data_vld;
+  assign accept = cmd_data_vld && !wr_cmd_full && !wr_data_full && !rd_cmd_full;
 
-  // ï¿½ï¿½ï¿½ï¿½ï¿½ß¼ï¿½ï¿½ï¿½ï¿½ï¿½Ï£ï¿½
+  // Êä³öÐ´Âß¼­(×éºÏ)
   logic push_wr_cmd, push_wr_data, push_rd_cmd;
 
   always_comb begin
@@ -63,7 +73,7 @@ module srio_cmd_parse (
     push_wr_data = 1'b0;
     push_rd_cmd  = 1'b0;
 
-    if (accept && state == ST_BODY && !trailer_word) begin
+    if (accept && state == ST_BODY && !trailer_word && !drop) begin
       if (widx == 6'd7 && is_write)
         push_wr_cmd = 1'b1;
       else if (widx >= 6'd8 && is_write)
@@ -82,7 +92,7 @@ module srio_cmd_parse (
   assign rd_cmd_wr_en  = push_rd_cmd;
   assign rd_cmd_din    = {cmd_data, rd_loop_r, rd_len_r, rd_addr_r};
 
-  // Ê±ï¿½ï¿½ FSM ------------------------------------------------------------------
+  // Ê±Ðò FSM ------------------------------------------------------------------
   always_ff @(posedge srio_clk) begin
     if (srio_rst) begin
       state        <= ST_IDLE;
@@ -97,6 +107,7 @@ module srio_cmd_parse (
       rd_rate_r    <= '0;
       is_write     <= 1'b0;
       is_read      <= 1'b0;
+      drop         <= 1'b0;
       frame_err    <= 1'b0;
     end else begin
       state <= state_n;
@@ -112,6 +123,7 @@ module srio_cmd_parse (
           ST_BODY: begin
             if (trailer_word) begin
               if (cmd_data[31:0] != FTR_MAGIC) frame_err <= 1'b1;
+              drop <= 1'b0;
               state <= ST_IDLE;
             end else begin
               case (widx)
@@ -126,6 +138,14 @@ module srio_cmd_parse (
                 16'd7: begin
                   wr_len_r <= cmd_data;
                   rd_len_r <= cmd_data;
+                  // ·Ç·¨Ö¡¼ì²â:v1 ÒªÇó len Îª 32 ×Ö½Ú±¶Êý,Ð´ len ²»³¬ÉÏÏÞ
+                  if ((msg_id == MSG_WRITE) &&
+                      (cmd_data == 64'd0 || cmd_data[5:0] != 6'd0 ||
+                       cmd_data > MAX_WR_LEN_BYTES))
+                    drop <= 1'b1;
+                  else if ((msg_id == MSG_READ) &&
+                           (cmd_data == 64'd0 || cmd_data[5:0] != 6'd0))
+                    drop <= 1'b1;
                 end
                 16'd8: begin
                   rd_loop_r <= cmd_data;
@@ -143,7 +163,7 @@ module srio_cmd_parse (
     end
   end
 
-  // ï¿½ï¿½Ì¬
+  // ×´Ì¬
   always_comb begin
     case (state)
       ST_IDLE: state_n = ST_IDLE;

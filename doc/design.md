@@ -154,12 +154,12 @@ module ddr_wrif_top (
 
 - `tb/tb_ddr_wrif.sv`:例化 `ddr_wrif_top` + MIG `MT41J256M16` + 2× `ddr3_model`。
 - 行为时钟:`sys_clk_i`(200M)、`srio_clk`(156.25M)、`rd_clk`(100M);`ui_clk` 取自 MIG(125 MHz)。
-- 读输出速率由 DDS 控制:TB 在读帧 W9 下发速率控制字(如 10 MHz@100 MHz rd_clk → `rate=32'h0CCC_CCCD`),
+- 读输出速率由 DDS 控制:TB 在读帧 W9 下发速率控制字(如 5 MHz@100 MHz rd_clk → `rate=32'h0CCC_CCCD`),
   DUT 内部 DDS 自主节奏输出,无外部 `rd_data_en`。
 - 流程:等 `init_calib_complete` → 发写包(128 字节, 4 拍) → 等 MIG 写完 →
   发循环读包(loop=1, rate=TEST_RATE) → 等 `rd_data_valid` 连续读 3 轮,逐字校验 → PASS/FAIL。
 - 通过 Vivado GUI:把 `tb/tb_ddr_wrif.sv` 设为 `sim_1` 顶层,Run Behavioral Simulation。
-- MIG 校准约 88 us,写读测试约 7 us,总仿真约 100 us。
+- MIG 校准约 88 us,写读测试约 26 us,总仿真约 114 us(实测)。
 
 ## 8. v1 假设(待后续放宽)
 1. 写 `start_addr` 32 字节对齐,`len_bytes` 为 32 的整数倍(`app_wdf_mask` 恒 0)。

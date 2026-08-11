@@ -118,7 +118,9 @@ module rd_path #(
   always_comb begin
     case (state)
       RD_IDLE:     state_n = rd_cmd_rd_en ? RD_CMD_WAIT : RD_IDLE;
-      RD_CMD_WAIT: state_n = rd_cmd_valid ? RD_PREP : RD_CMD_WAIT;
+      RD_CMD_WAIT: state_n = rd_cmd_valid
+                              ? ((rd_cmd_dout[127:64] >> 5) == 0 ? RD_IDLE : RD_PREP)
+                              : RD_CMD_WAIT;
       RD_PREP:     state_n = (rd_req && rd_accept) ? RD_COLLECT : RD_PREP;
       RD_COLLECT:  state_n = (app_rd_data_valid && !rd_data_full)
                                ? ((beat_cnt == (num_beats - 1'b1))
