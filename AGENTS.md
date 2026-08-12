@@ -13,7 +13,7 @@ command stream. Sim-first, then board.
 
 ## MIG UI contract (the interface we drive)
 - One beat = 256 bits = 32 bytes. `app_addr[28:0]` is a 32-byte word address: `app_addr = byte_addr >> 5`.
-- `app_cmd`: `3'b000` = READ, `3'b001` = WRITE. Handshakes: `app_en`/`app_rdy` (cmd); `app_wdf_wren`/`app_wdf_rdy` + `app_wdf_end` (write data, last beat); `app_rd_data_valid` strobes `app_rd_data[255:0]` (read).
+- `app_cmd`: `3'b000` = WRITE, `3'b001` = READ. Handshakes: `app_en`/`app_rdy` (cmd); `app_wdf_wren`/`app_wdf_rdy` + `app_wdf_end` (write data, last beat); `app_rd_data_valid` strobes `app_rd_data[255:0]` (read).
 - Read path has **no host backpressure** — throttle by not issuing new read commands when the downstream FIFO is near-full.
 - Write command and write data may be issued in either order but must overlap within ~2 cycles (MIG rule).
 - Clocks/resets: `sys_clk_i` = 200 MHz, `sys_rst` active-LOW. `ui_clk` comes from MIG. `ui_clk_sync_rst` is active-HIGH. Gate ALL user traffic on `init_calib_complete`.

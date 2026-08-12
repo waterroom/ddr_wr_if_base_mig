@@ -1,14 +1,17 @@
-// DDR 写路径（ui_clk 域）。
-// 从 CDC FIFO（STD 模式）弹出写指令和数据字，
-// 先将整个突发的所有拍填入本地缓存，再逐拍发出 MIG 写命令：
-// 每拍 1 条 app_cmd(WRITE) + 1 拍 app_wdf（end=1），
-// 地址 = base + strm_idx，由仲裁器在 ARB_BUSY 期间重新发起。
-// v1：假设 start_addr 32 字节对齐，len_bytes 为 32 的倍数。
+// DDR 写路径(ui_clk 域)。
+// 从 CDC FIFO(STD 模式)弹出写指令和数据字,
+// 先将整个突发的所有拍填入本地缓存,再逐拍发出 MIG 写命令:
+// 每拍 1 条 app_cmd(WRITE) + 1 拍 app_wdf(end=1),
+// 地址 = base + strm_idx×ADDR_STEP,由仲裁器在块内逐拍重新授权(accept)。
+// v1 假设:start_addr 32 字节对齐,len_bytes 为 32 的倍数(无部分 mask 拍)。
+// 数据通道由仲裁器 4:1 mux 选择,本模块只驱动自己的 wdf 请求。
 `timescale 1ps/1ps
 `default_nettype none
 
 module wr_path #(
-  parameter int MAX_BEATS = 32
+  parameter int MAX_BEATS     = 32,
+  parameter int UI_DATA_WIDTH = 256,
+  localparam int BEAT_WORDS   = UI_DATA_WIDTH / 64
 )(
   input  var logic         ui_clk,
   input  var logic         ui_rst,
@@ -30,14 +33,12 @@ module wr_path #(
   input  var logic         wr_accept,
   output var logic         wr_done,
 
-  output var logic [255:0] app_wdf_data,
+  output var logic [UI_DATA_WIDTH-1:0] app_wdf_data,
   output var logic         app_wdf_wren,
   output var logic         app_wdf_end,
   output var logic [31:0]  app_wdf_mask,
   input  var logic         app_wdf_rdy
 );
-
-  localparam int BEAT_WORDS = 4;
 
   typedef enum logic [2:0] {
     WR_IDLE,
@@ -54,7 +55,7 @@ module wr_path #(
   logic [31:0]  num_data_words;
   logic [31:0]  num_beats;
 
-  logic [255:0] beat_buf [0:MAX_BEATS-1];
+  logic [UI_DATA_WIDTH-1:0] beat_buf [0:MAX_BEATS-1];
 
   logic [31:0]  rd_req_idx;
   logic [31:0]  fill_word_idx;
