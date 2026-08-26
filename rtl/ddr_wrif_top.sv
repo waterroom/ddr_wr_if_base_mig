@@ -184,6 +184,7 @@ module ddr_wrif_top #(
       logic [127:0] wdf_mask_i;
       logic [UI_DATA_WIDTH-1:0] wr_wdf_data [4];
       logic [127:0] iq_fifo_count;      // 4 路输出 FIFO 写侧计数(给 rd_path room_ok)
+      logic [127:0] rd_exp_words4;      // 4-lane expected word count (rd_path -> iq_out)
 
       genvar f, p;
       for (f = 0; f < 4; f++) begin : g_cdc

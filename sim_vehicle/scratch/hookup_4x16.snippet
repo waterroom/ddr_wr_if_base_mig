@@ -1,0 +1,45 @@
+// ---- ALTERNATIVE hookup: 4 physical x16 parts (CONFIGURED_DQ_BITS=16) ----
+DDR4_if iDDR4[0:3]();
+genvar mi;
+generate
+  for (mi = 0; mi < 4; mi++) begin : memModel
+    ddr4_model #(.CONFIGURED_DQ_BITS(16)) u_ddr4_model (
+      .model_enable (model_enable),
+      .iDDR4        (iDDR4[mi])
+    );
+  end
+  for (mi = 0; mi < 64; mi++) begin : tranDQ
+    assign iDDR4[mi/16].DQ[mi%16] = ddr4_dq[mi];
+    assign ddr4_dq[mi]            = iDDR4[mi/16].DQ[mi%16];
+    assign iDDR4[mi/16].DQ[mi%16] = 1'bz;
+    assign ddr4_dq[mi]            = 1'bz;
+  end
+  for (mi = 0; mi < 4; mi++) begin : tranLane
+    assign iDDR4[mi].DQS_t[1:0]   = ddr4_dqs_t[2*mi +: 2];
+    assign ddr4_dqs_t[2*mi +: 2]  = iDDR4[mi].DQS_t[1:0];
+    assign iDDR4[mi].DQS_c[1:0]   = ddr4_dqs_c[2*mi +: 2];
+    assign ddr4_dqs_c[2*mi +: 2]  = iDDR4[mi].DQS_c[1:0];
+    assign iDDR4[mi].DM_n[1:0]    = ddr4_dm_dbi_n[2*mi +: 2];
+    assign ddr4_dm_dbi_n[2*mi +: 2] = iDDR4[mi].DM_n[1:0];
+    assign iDDR4[mi].DQS_t[1:0]   = 2'bzz;
+    assign ddr4_dqs_t[2*mi +: 2]  = 2'bzz;
+    assign iDDR4[mi].DQS_c[1:0]   = 2'bzz;
+    assign ddr4_dqs_c[2*mi +: 2]  = 2'bzz;
+    assign iDDR4[mi].DM_n[1:0]    = 2'bzz;
+    assign ddr4_dm_dbi_n[2*mi +: 2] = 2'bzz;
+    assign iDDR4[mi].CK        = {ddr4_ck_t, ddr4_ck_c};  // CK[0]=c CK[1]=t
+    assign iDDR4[mi].ACT_n     = ddr4_act_n;
+    assign iDDR4[mi].RAS_n_A16 = DDR4_ADRMOD[16];
+    assign iDDR4[mi].CAS_n_A15 = DDR4_ADRMOD[15];
+    assign iDDR4[mi].WE_n_A14  = DDR4_ADRMOD[14];
+    assign iDDR4[mi].PARITY    = 1'b0;
+    assign iDDR4[mi].RESET_n   = ddr4_reset_n;
+    assign iDDR4[mi].CS_n      = ddr4_cs_n;
+    assign iDDR4[mi].CKE       = ddr4_cke;
+    assign iDDR4[mi].ODT       = ddr4_odt;
+    assign iDDR4[mi].BG        = ddr4_bg;
+    assign iDDR4[mi].BA        = ddr4_ba;
+    assign iDDR4[mi].ADDR_17   = DDR4_ADRMOD[17];
+    assign iDDR4[mi].ADDR      = DDR4_ADRMOD[13:0];
+  end
+endgenerate

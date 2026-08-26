@@ -1,0 +1,73 @@
+verilog xil_defaultlib --include "C:/Xilinx/Vivado/2022.1/data/xilinx_vip/include" --include "../../../../ZU48_F1_V100.gen/sources_1/ip/ddr4_1000/ip_1/rtl/map" --include "../../../../ZU48_F1_V100.gen/sources_1/ip/ddr4_1000/rtl/ip_top" --include "../../../../ZU48_F1_V100.gen/sources_1/ip/ddr4_1000/rtl/cal" \
+"../../../../ZU48_F1_V100.gen/sources_1/ip/ddr4_1000/bd_0/ip/ip_6/sim/bd_c20c_lmb_bram_I_0.v" \
+"../../../../ZU48_F1_V100.gen/sources_1/ip/ddr4_1000/bd_0/ip/ip_9/sim/bd_c20c_second_lmb_bram_I_0.v" \
+"../../../../ZU48_F1_V100.gen/sources_1/ip/ddr4_1000/bd_0/sim/bd_c20c.v" \
+"../../../../ZU48_F1_V100.gen/sources_1/ip/ddr4_1000/ip_0/sim/ddr4_1000_microblaze_mcs.v" \
+
+sv xil_defaultlib --include "C:/Xilinx/Vivado/2022.1/data/xilinx_vip/include" --include "../../../../ZU48_F1_V100.gen/sources_1/ip/ddr4_1000/ip_1/rtl/map" --include "../../../../ZU48_F1_V100.gen/sources_1/ip/ddr4_1000/rtl/ip_top" --include "../../../../ZU48_F1_V100.gen/sources_1/ip/ddr4_1000/rtl/cal" \
+"../../../../ZU48_F1_V100.gen/sources_1/ip/ddr4_1000/ip_1/rtl/phy/ddr4_1000_phy_ddr4.sv" \
+"../../../../ZU48_F1_V100.gen/sources_1/ip/ddr4_1000/ip_1/rtl/phy/ddr4_phy_v2_2_xiphy_behav.sv" \
+"../../../../ZU48_F1_V100.gen/sources_1/ip/ddr4_1000/ip_1/rtl/phy/ddr4_phy_v2_2_xiphy.sv" \
+"../../../../ZU48_F1_V100.gen/sources_1/ip/ddr4_1000/ip_1/rtl/iob/ddr4_phy_v2_2_iob_byte.sv" \
+"../../../../ZU48_F1_V100.gen/sources_1/ip/ddr4_1000/ip_1/rtl/iob/ddr4_phy_v2_2_iob.sv" \
+"../../../../ZU48_F1_V100.gen/sources_1/ip/ddr4_1000/ip_1/rtl/clocking/ddr4_phy_v2_2_pll.sv" \
+"../../../../ZU48_F1_V100.gen/sources_1/ip/ddr4_1000/ip_1/rtl/xiphy_files/ddr4_phy_v2_2_xiphy_tristate_wrapper.sv" \
+"../../../../ZU48_F1_V100.gen/sources_1/ip/ddr4_1000/ip_1/rtl/xiphy_files/ddr4_phy_v2_2_xiphy_riuor_wrapper.sv" \
+"../../../../ZU48_F1_V100.gen/sources_1/ip/ddr4_1000/ip_1/rtl/xiphy_files/ddr4_phy_v2_2_xiphy_control_wrapper.sv" \
+"../../../../ZU48_F1_V100.gen/sources_1/ip/ddr4_1000/ip_1/rtl/xiphy_files/ddr4_phy_v2_2_xiphy_byte_wrapper.sv" \
+"../../../../ZU48_F1_V100.gen/sources_1/ip/ddr4_1000/ip_1/rtl/xiphy_files/ddr4_phy_v2_2_xiphy_bitslice_wrapper.sv" \
+"../../../../ZU48_F1_V100.gen/sources_1/ip/ddr4_1000/ip_1/rtl/ip_top/ddr4_1000_phy.sv" \
+"../../../../ZU48_F1_V100.gen/sources_1/ip/ddr4_1000/rtl/controller/ddr4_v2_2_mc_wtr.sv" \
+"../../../../ZU48_F1_V100.gen/sources_1/ip/ddr4_1000/rtl/controller/ddr4_v2_2_mc_ref.sv" \
+"../../../../ZU48_F1_V100.gen/sources_1/ip/ddr4_1000/rtl/controller/ddr4_v2_2_mc_rd_wr.sv" \
+"../../../../ZU48_F1_V100.gen/sources_1/ip/ddr4_1000/rtl/controller/ddr4_v2_2_mc_periodic.sv" \
+"../../../../ZU48_F1_V100.gen/sources_1/ip/ddr4_1000/rtl/controller/ddr4_v2_2_mc_group.sv" \
+"../../../../ZU48_F1_V100.gen/sources_1/ip/ddr4_1000/rtl/controller/ddr4_v2_2_mc_ecc_merge_enc.sv" \
+"../../../../ZU48_F1_V100.gen/sources_1/ip/ddr4_1000/rtl/controller/ddr4_v2_2_mc_ecc_gen.sv" \
+"../../../../ZU48_F1_V100.gen/sources_1/ip/ddr4_1000/rtl/controller/ddr4_v2_2_mc_ecc_fi_xor.sv" \
+"../../../../ZU48_F1_V100.gen/sources_1/ip/ddr4_1000/rtl/controller/ddr4_v2_2_mc_ecc_dec_fix.sv" \
+"../../../../ZU48_F1_V100.gen/sources_1/ip/ddr4_1000/rtl/controller/ddr4_v2_2_mc_ecc_buf.sv" \
+"../../../../ZU48_F1_V100.gen/sources_1/ip/ddr4_1000/rtl/controller/ddr4_v2_2_mc_ecc.sv" \
+"../../../../ZU48_F1_V100.gen/sources_1/ip/ddr4_1000/rtl/controller/ddr4_v2_2_mc_ctl.sv" \
+"../../../../ZU48_F1_V100.gen/sources_1/ip/ddr4_1000/rtl/controller/ddr4_v2_2_mc_cmd_mux_c.sv" \
+"../../../../ZU48_F1_V100.gen/sources_1/ip/ddr4_1000/rtl/controller/ddr4_v2_2_mc_cmd_mux_ap.sv" \
+"../../../../ZU48_F1_V100.gen/sources_1/ip/ddr4_1000/rtl/controller/ddr4_v2_2_mc_arb_p.sv" \
+"../../../../ZU48_F1_V100.gen/sources_1/ip/ddr4_1000/rtl/controller/ddr4_v2_2_mc_arb_mux_p.sv" \
+"../../../../ZU48_F1_V100.gen/sources_1/ip/ddr4_1000/rtl/controller/ddr4_v2_2_mc_arb_c.sv" \
+"../../../../ZU48_F1_V100.gen/sources_1/ip/ddr4_1000/rtl/controller/ddr4_v2_2_mc_arb_a.sv" \
+"../../../../ZU48_F1_V100.gen/sources_1/ip/ddr4_1000/rtl/controller/ddr4_v2_2_mc_act_timer.sv" \
+"../../../../ZU48_F1_V100.gen/sources_1/ip/ddr4_1000/rtl/controller/ddr4_v2_2_mc_act_rank.sv" \
+"../../../../ZU48_F1_V100.gen/sources_1/ip/ddr4_1000/rtl/controller/ddr4_v2_2_mc.sv" \
+"../../../../ZU48_F1_V100.gen/sources_1/ip/ddr4_1000/rtl/ui/ddr4_v2_2_ui_wr_data.sv" \
+"../../../../ZU48_F1_V100.gen/sources_1/ip/ddr4_1000/rtl/ui/ddr4_v2_2_ui_rd_data.sv" \
+"../../../../ZU48_F1_V100.gen/sources_1/ip/ddr4_1000/rtl/ui/ddr4_v2_2_ui_cmd.sv" \
+"../../../../ZU48_F1_V100.gen/sources_1/ip/ddr4_1000/rtl/ui/ddr4_v2_2_ui.sv" \
+"../../../../ZU48_F1_V100.gen/sources_1/ip/ddr4_1000/rtl/clocking/ddr4_v2_2_infrastructure.sv" \
+"../../../../ZU48_F1_V100.gen/sources_1/ip/ddr4_1000/rtl/cal/ddr4_v2_2_cal_xsdb_bram.sv" \
+"../../../../ZU48_F1_V100.gen/sources_1/ip/ddr4_1000/rtl/cal/ddr4_v2_2_cal_write.sv" \
+"../../../../ZU48_F1_V100.gen/sources_1/ip/ddr4_1000/rtl/cal/ddr4_v2_2_cal_wr_byte.sv" \
+"../../../../ZU48_F1_V100.gen/sources_1/ip/ddr4_1000/rtl/cal/ddr4_v2_2_cal_wr_bit.sv" \
+"../../../../ZU48_F1_V100.gen/sources_1/ip/ddr4_1000/rtl/cal/ddr4_v2_2_cal_sync.sv" \
+"../../../../ZU48_F1_V100.gen/sources_1/ip/ddr4_1000/rtl/cal/ddr4_v2_2_cal_read.sv" \
+"../../../../ZU48_F1_V100.gen/sources_1/ip/ddr4_1000/rtl/cal/ddr4_v2_2_cal_rd_en.sv" \
+"../../../../ZU48_F1_V100.gen/sources_1/ip/ddr4_1000/rtl/cal/ddr4_v2_2_cal_pi.sv" \
+"../../../../ZU48_F1_V100.gen/sources_1/ip/ddr4_1000/rtl/cal/ddr4_v2_2_cal_mc_odt.sv" \
+"../../../../ZU48_F1_V100.gen/sources_1/ip/ddr4_1000/rtl/cal/ddr4_v2_2_cal_debug_microblaze.sv" \
+"../../../../ZU48_F1_V100.gen/sources_1/ip/ddr4_1000/rtl/cal/ddr4_v2_2_cal_cplx_data.sv" \
+"../../../../ZU48_F1_V100.gen/sources_1/ip/ddr4_1000/rtl/cal/ddr4_v2_2_cal_cplx.sv" \
+"../../../../ZU48_F1_V100.gen/sources_1/ip/ddr4_1000/rtl/cal/ddr4_v2_2_cal_config_rom.sv" \
+"../../../../ZU48_F1_V100.gen/sources_1/ip/ddr4_1000/rtl/cal/ddr4_v2_2_cal_addr_decode.sv" \
+"../../../../ZU48_F1_V100.gen/sources_1/ip/ddr4_1000/rtl/cal/ddr4_v2_2_cal_top.sv" \
+"../../../../ZU48_F1_V100.gen/sources_1/ip/ddr4_1000/rtl/cal/ddr4_v2_2_cal_xsdb_arbiter.sv" \
+"../../../../ZU48_F1_V100.gen/sources_1/ip/ddr4_1000/rtl/cal/ddr4_v2_2_cal.sv" \
+"../../../../ZU48_F1_V100.gen/sources_1/ip/ddr4_1000/rtl/cal/ddr4_v2_2_chipscope_xsdb_slave.sv" \
+"../../../../ZU48_F1_V100.gen/sources_1/ip/ddr4_1000/rtl/cal/ddr4_v2_2_dp_AB9.sv" \
+"../../../../ZU48_F1_V100.gen/sources_1/ip/ddr4_1000/rtl/ip_top/ddr4_1000_ddr4.sv" \
+"../../../../ZU48_F1_V100.gen/sources_1/ip/ddr4_1000/rtl/ip_top/ddr4_1000_ddr4_mem_intfc.sv" \
+"../../../../ZU48_F1_V100.gen/sources_1/ip/ddr4_1000/rtl/cal/ddr4_1000_ddr4_cal_riu.sv" \
+"../../../../ZU48_F1_V100.gen/sources_1/ip/ddr4_1000/rtl/ip_top/ddr4_1000.sv" \
+"../../../../ZU48_F1_V100.gen/sources_1/ip/ddr4_1000/tb/ddr4_1000_microblaze_mcs_0.sv" \
+
+verilog xil_defaultlib "glbl.v"
+
+nosort

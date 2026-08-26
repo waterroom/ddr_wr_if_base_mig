@@ -12,7 +12,8 @@
 
 module rd_path #(
   parameter int RD_FIFO_DEPTH = 512,   // 输出 FIFO 写侧深度(UI 位宽字)
-  parameter bit IQ_MODE       = 0      // 0=v1 单路;1=4 路流模式(数据由分流器写)
+  parameter bit IQ_MODE       = 0,     // 0=v1 单路;1=4 路流模式(数据由分流器写)
+  parameter int  SAMPLES_PER_BEAT = 8      // samples per MIG beat (UI_DATA_WIDTH/32)
 )(
   input  var logic         ui_clk,
   input  var logic         ui_rst,            // 高有效
@@ -29,6 +30,7 @@ module rd_path #(
   output var logic [28:0]  rd_addr,
   input  var logic         rd_accept,
   output var logic         rd_done,           // v1:数据捕获完成;IQ:lane_done
+  output var logic [31:0]  rd_exp_words,     // total 32-bit words for exact end
 
   // 读输出 FIFO 写侧(v1 使用;IQ_MODE=1 恒 0,由 lane_splitter 写入)
   output var logic         rd_data_wr_en,
@@ -117,7 +119,10 @@ module rd_path #(
           end
         end
 
-        RD_PREP: ;
+        RD_PREP: begin
+          if (rd_req && rd_accept)
+            beat_cnt <= (beat_cnt == (num_beats - 1'b1)) ? '0 : beat_cnt + 1'b1;
+        end
 
         RD_COLLECT: begin
           if (app_rd_data_valid && !rd_data_full) begin

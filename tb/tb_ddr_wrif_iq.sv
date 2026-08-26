@@ -237,7 +237,11 @@ module tb_ddr_wrif_iq;
 
     // ---- 输出比对(iq_clk 域监控,见下方 always 块)----
     $display("[%0t] waiting for all lanes done", $time);
-    wait (done_mask == 4'hF);
+    while (done_mask != 4'hF) begin
+      #2_000_000;
+      $display("[%0t] diag done_mask=%04b cnt=%0d/%0d/%0d/%0d", $time,
+               done_mask, lane_cnt[0], lane_cnt[1], lane_cnt[2], lane_cnt[3]);
+    end
     $display("[%0t] all lanes done", $time);
 
     if (err_count == 0 && underrun_cnt == 0 && overflow_cnt == 0 && err_cnt == 0)
@@ -264,7 +268,7 @@ module tb_ddr_wrif_iq;
         lane_cnt[l]++;
       end
       if (iq_valid[l] && lane_cnt[l] >= lane_total[l] && lane_cnt[l] < lane_total[l] + 8) begin
-        $display("WARN: lane %0d extra sample after end", l);
+        $display("WARN: lane %0d extra sample after end (val=%08h, cnt=%0d)", l, iq_out[l*32 +: 32], lane_cnt[l]);
         err_count++;
         lane_cnt[l]++;
       end
@@ -280,11 +284,14 @@ module tb_ddr_wrif_iq;
     lane_done_sync0 <= lane_done;
     lane_done_sync1 <= lane_done_sync0;
     for (int l = 0; l < 4; l++) begin
-      if (lane_done_sync1[l] && !lane_done_sync0[l]) begin
+      if (lane_done_sync1[l] && !lane_done_sync0[l])
         $display("[%0t] lane %0d done (lane_done)", $time, l);
-        done_mask[l] = 1;
-      end
     end
+  end
+  // done 判定:以比对计数为准(跨域 1 拍脉冲可能漏采,不可依赖)
+  always @(posedge iq_clk) begin
+    for (int l = 0; l < 4; l++)
+      if (lane_cnt[l] >= lane_total[l]) done_mask[l] = 1;
   end
 
   // ---- 超时看门狗 ----
@@ -355,6 +362,21 @@ module tb_ddr_wrif_iq;
     start_q_d <= u_dut.g_iq.u_iq_out.start_q;
     if (u_dut.g_iq.u_iq_out.start_q != start_q_d)
       $display("[%0t] START_Q=%04b", $time, u_dut.g_iq.u_iq_out.start_q);
+    if (u_dut.g_iq.u_iq_out.cnt_out[0] >= 58 && u_dut.g_iq.u_iq_out.cnt_out[0] <= 68)
+      $display("[%0t] L0 cnt=%0d done=%b dvalid=%b rd_en=%b rdcnt=%0d exp=%0d", $time,
+               u_dut.g_iq.u_iq_out.cnt_out[0], u_dut.g_iq.u_iq_out.done_q[0],
+               u_dut.g_iq.u_iq_out.fifo_dvalid[0], u_dut.g_iq.u_iq_out.fifo_rd_en[0],
+               u_dut.g_iq.u_iq_out.rd_count[0], u_dut.g_iq.u_iq_out.exp_words[31:0]);
+  end
+
+  // ---- lane1 write debug (review run) ----
+  int dbg_w1;
+  always @(posedge ui_clk_out) begin
+    if (init_calib_complete && u_dut.g_iq.u_splitter.rd_fifo_wr_en[1] && dbg_w1 < 24) begin
+      $display("[%0t] SPLITWR[1] din[31:0]=%08h", $time,
+               u_dut.g_iq.u_splitter.rd_fifo_din[256 +: 32]);
+      dbg_w1++;
+    end
   end
 
 endmodule

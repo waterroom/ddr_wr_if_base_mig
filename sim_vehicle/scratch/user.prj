@@ -1,0 +1,22 @@
+sv xil_defaultlib --include "C:/zcode_chat/ddr_wr_if_base_mig/sim_vehicle/scratch/model" \
+"C:/zcode_chat/ddr_wr_if_base_mig/sim_vehicle/scratch/model/arch_package.sv" \
+"C:/zcode_chat/ddr_wr_if_base_mig/sim_vehicle/scratch/model/proj_package.sv" \
+"C:/zcode_chat/ddr_wr_if_base_mig/sim_vehicle/scratch/model/interface.sv" \
+"C:/zcode_chat/ddr_wr_if_base_mig/sim_vehicle/scratch/model/MemoryArray.sv" \
+"C:/zcode_chat/ddr_wr_if_base_mig/sim_vehicle/scratch/model/StateTable.sv" \
+"C:/zcode_chat/ddr_wr_if_base_mig/sim_vehicle/scratch/model/StateTableCore.sv" \
+"C:/zcode_chat/ddr_wr_if_base_mig/sim_vehicle/scratch/model/ddr4_model.sv" \
+"C:/zcode_chat/ddr_wr_if_base_mig/sim_vehicle/scratch/rtl/async_fifo_xpm.sv" \
+"C:/zcode_chat/ddr_wr_if_base_mig/sim_vehicle/scratch/rtl/lane_splitter.sv" \
+"C:/zcode_chat/ddr_wr_if_base_mig/sim_vehicle/scratch/rtl/srio_cmd_parse_iq.sv" \
+"C:/zcode_chat/ddr_wr_if_base_mig/sim_vehicle/scratch/rtl/wr_path_iq.sv" \
+"C:/zcode_chat/ddr_wr_if_base_mig/sim_vehicle/scratch/rtl/wr_rd_arb_iq.sv" \
+"C:/zcode_chat/ddr_wr_if_base_mig/sim_vehicle/scratch/rtl/rd_path_iq.sv" \
+"C:/zcode_chat/ddr_wr_if_base_mig/sim_vehicle/scratch/rtl/iq_4x300_out.sv" \
+"C:/zcode_chat/ddr_wr_if_base_mig/sim_vehicle/scratch/rtl/ddr_wrif_core_iq.sv" \
+"C:/zcode_chat/ddr_wr_if_base_mig/sim_vehicle/scratch/rtl/ddr_wrif_top_iq_ddr4.sv" \
+"C:/zcode_chat/ddr_wr_if_base_mig/sim_vehicle/scratch/rtl/tb_ddr_wrif_iq.sv" \
+
+verilog xil_defaultlib "C:/zcode_chat/ddr_wr_if_base_mig/sim_vehicle/scratch/glbl.v"
+
+nosort
