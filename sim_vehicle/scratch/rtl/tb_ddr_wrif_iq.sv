@@ -1,6 +1,6 @@
 `timescale 1ps/1ps
 
-// 4-lane 300M x 32-bit read replay testbench (stage C, reduced iq_clk=100MHz).
+// 4-lane 300M x 32-bit read replay testbench (full-rate iq_clk=300MHz).
 // New protocol: write frames unchanged (v1), read frames use W8 ctrl word.
 
 module tb_ddr_wrif_iq;
@@ -37,7 +37,7 @@ module tb_ddr_wrif_iq;
   always #3200 srio_clk = ~srio_clk;        // 156.25 MHz
 
   initial iq_clk = 0;
-  always #5000 iq_clk = ~iq_clk;            // 100 MHz (reduced)
+  always #1667 iq_clk = ~iq_clk;            // 300 MHz (1667ps half-period)
 
   reg sys_rst;
   reg srio_rst;
