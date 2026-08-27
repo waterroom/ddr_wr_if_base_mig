@@ -20,18 +20,16 @@ usage_statistics_webtalk.*
 *.xsa
 
 # DDR4 sim vehicle workspace (2026-08-25 organized into repo working dir)
-/sim_vehicle/scratch/msim/
-/sim_vehicle/scratch/work/
-/sim_vehicle/scratch/xsim.dir/
-/sim_vehicle/scratch/xsim.dir.*/
-/sim_vehicle/scratch/*.mem
-/sim_vehicle/example_design_gen/
-/sim_vehicle/example_design_gen/xvltest/
+/sim/msim/
+/sim/work/
+/sim/xsim.dir/
+/sim/xsim.dir.*/
+/sim/*.mem
 
 # JVM crash dumps + tool state (junk)
 hs_err_pid*.dmp
 .mimosa/
-/sim_vehicle/scratch/*.pb
-/sim_vehicle/scratch/*.wdb
-/sim_vehicle/scratch/*.do
-/sim_vehicle/exproj_ddr4/
+/sim/*.pb
+/sim/*.wdb
+/sim/*.do
+/sim/exproj_ddr4/

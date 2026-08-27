@@ -1,10 +1,10 @@
-# sim_vehicle/scratch — DDR4 IQ 仿真工作区（自包含，D:\prj\z669 零接触）
+# sim — DDR4 IQ 仿真工作区（自包含，D:\prj\z669 零接触）
 
 **当前状态（2026-08-26）：iq_clk=300MHz 全速率下 case1–6 PASS；全部工作已提交**
 （zcode_1W4R 分支：ba2a236 + 4bd284e）。对 D:\prj\z669 仅只读引用。
 
 ## 布局
-- `rtl/` —— IQ 功能 RTL + TB 工作副本（含全部修复：issue_started 门控、多块基址推进、
+- `rtl/`(仓库根) —— IQ 功能 RTL + TB 工作副本（含全部修复：issue_started 门控、多块基址推进、
   per-lane 块门控、short 桩模块；iq_clk=300MHz）
 - `model/` —— Micron 加密 DDR4 模型工作副本（已修杂散 include；占位封装保留；
   defines 经命令行传入：DDR4_8G_X16 / DDR4_750_Timing / SILENT / FIXED_2666）
