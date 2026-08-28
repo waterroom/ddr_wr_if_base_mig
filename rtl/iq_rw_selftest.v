@@ -162,8 +162,9 @@ module iq_rw_selftest #(
             cmd_o     <= DATA_WORDS * 8;           // W7 = 字节长度(4KB)
             cmd_vld_o <= 1'b1;
             widx      <= widx + 10'd1;
-          end else if (widx < 10'd7 + DATA_WORDS) begin
+          end else if (widx < 10'd7 + DATA_WORDS + 1) begin
             // W8..：数据字 {奇样本, 偶样本}，样本 n = n*4 + lane
+            // widx 8..(7+DATA_WORDS)，共 DATA_WORDS(=512) 个字，与帧头声明一致
             cmd_o     <= {
               (((2*data_cnt+1)*4 + lane) & 32'hFFFFFFFF),
               (((2*data_cnt)*4   + lane) & 32'hFFFFFFFF)
