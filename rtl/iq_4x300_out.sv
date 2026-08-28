@@ -95,8 +95,8 @@ module iq_4x300_out #(
     end
   end
 
-  logic [LANES-1:0][1:0] cmd_tgl_sync;
-  logic [LANES-1:0][1:0] fin_tgl_sync;
+  (* ASYNC_REG = "TRUE" *) logic [LANES-1:0][1:0] cmd_tgl_sync;  // ui->iq toggle 同步链
+  (* ASYNC_REG = "TRUE" *) logic [LANES-1:0][1:0] fin_tgl_sync;  // ui->iq toggle 同步链
   (* ASYNC_REG = "TRUE" *) logic [1:0] ui_err_sync;  // ui->iq 错误同步链（跨域打拍）
   logic [LANES-1:0]      cmd_new_iq;
   logic [LANES-1:0]      finish_iq;
@@ -123,7 +123,7 @@ module iq_4x300_out #(
   assign ui_err_any_iq = ui_err_sync[1];
 
   logic halt;
-  assign halt = |iq_err_r || ui_err_any_iq;
+
 
   // ---- per-lane control ----
   logic [LANES-1:0]      started;
@@ -131,7 +131,7 @@ module iq_4x300_out #(
   logic [LANES-1:0]      lane_done_q;
   logic [LANES-1:0]      iq_err_r;
   logic [LANES-1:0][2:0] under_cnt;
-
+  assign halt = |iq_err_r || ui_err_any_iq;
   always_ff @(posedge iq_clk) begin
     if (iq_rst) begin
       started     <= '0;
