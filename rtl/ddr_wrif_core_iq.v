@@ -30,7 +30,9 @@
 //
 // 移植到 ZU48_TOP.v 时的实参（与 z669 的 ddr4_1000 配置强相关）：
 //   .UI_DATA_WIDTH(512)  —— 必须等于 MIG 的 UI_DATA_WIDTH（ddr4_1000 为 512）
-//   .ADDR_BASE_SHIFT(6)  —— 地址最低有效位：log2(UI_DATA_WIDTH/8)，
+//   .ADDR_BASE_SHIFT(3)  - app 地址按 8B 粒度映射（丢弃低 3bit）；wrapper 默认 3
+//                         已随 512bit UI 过全仿真验证，与 .ADDR_STEP(8) 配套
+//   .ADDR_STEP(8)        - 相邻 beat 地址步进（8 个 8B 单位 = 64B/beat，对应 512bit UI）
 //                            512bit -> 64B/beat -> 6；256bit -> 32B -> 5
 //   .ADDR_STEP(8)        —— 相邻 beat 的地址步进（64B/8 = 8 个 8B 单位），
 //                            由 MIG GUI 生成（8 对应 512bit UI）
