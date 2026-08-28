@@ -50,7 +50,7 @@ module iq_4x300_out #(
         .FIFO_WRITE_DEPTH (FIFO_WR_DEPTH),
         .PROG_FULL_THRESH (FIFO_WR_DEPTH - 8)
       ) u_fifo (
-        .rst           (iq_rst),
+        .rst           (ui_rst),   // FIFO 写侧在 ui 域，复位与写侧逻辑同源（XPM 内部分别同步到两侧）
         .wr_clk        (ui_clk),
         .wr_en         (wr_en_i[g]),
         .din           (wr_data_i[g]),
