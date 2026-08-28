@@ -18,7 +18,9 @@
 //   pattern：lane L 第 n 个 32bit 样本 = n*4 + L
 //
 // 数据规模（参数可调）：每路 1024 样本(4KB) —— 等于 START_THRESH 播放阈值，
-//   读回后 FIFO 打满即触发 iq_all_ready 播放；播放期间 DDR 读带宽
+//   读回后 FIFO 打满即触发 iq_all_ready 播放。
+// LANES_TO_TEST=1..4：单路排查时只存/读/校验 lane0；此时 iq_all_ready（4 路
+//   与门）不会满足，顶层 iq_sync 应改接 VIO 手动触发（点一次播一轮）。；播放期间 DDR 读带宽
 //   (512bit@250MHz=16GB/s) 远大于播放速率(4x32bit@300MHz) ，不会欠载。
 //
 // 时序（约）：写 4 帧 + 读 4 帧 srio 域约 30us 送完；回放约 4us。
@@ -33,9 +35,12 @@
 // ============================================================================
 
 module iq_rw_selftest #(
-  parameter [63:0] BASE_ADDR    = 64'h0000_0000_4000_0000, // 写/读基址（1GB 偏移）
+  parameter [63:0] BASE_ADDR     = 64'h0000_0000_4000_0000, // 写/读基址（1GB 偏移）
   parameter integer SMP_PER_LANE = 1024,  // 每路样本数（4B/样本；须 >= START_THRESH）
-  parameter integer LANE_ADDR_GAP = 16384 // 每路地址间隔（16KB = 4096 样本容量）
+  parameter integer LANE_ADDR_GAP = 16384, // 每路地址间隔（16KB = 4096 样本容量）
+  parameter integer LANES_TO_TEST = 4      // 参与测试的路数（1..4）：
+                                          //   4 = 4 路全测（默认）
+                                          //   1 = 只存/读/校验 lane0（单路排查）
 )(
   // ---- srio 域：命令流发送 ----
   input  wire        srio_clk,       // 命令流时钟（与核心 srio_clk 同源）
@@ -173,8 +178,8 @@ module iq_rw_selftest #(
             cmd_vld_o <= 1'b1;
             widx      <= 10'd0;
             data_cnt  <= 64'd0;
-            if (lane == 2'd3) begin
-              // 4 帧写完 -> 读帧阶段（addr 回第一路）
+            if (lane == (LANES_TO_TEST-1)) begin
+              // N 帧写完 -> 读帧阶段（addr 回第一路）
               lane       <= 2'd0;
               frame_addr <= BASE_ADDR;
               st         <= 4'd2;
@@ -221,8 +226,8 @@ module iq_rw_selftest #(
             cmd_o     <= {32'h0, FTR_MAGIC};       // W10 帧尾
             cmd_vld_o <= 1'b1;
             widx      <= 10'd0;
-            if (lane == 2'd3) begin
-              st <= 4'd3;                          // 4 帧读完 -> 等回放
+            if (lane == (LANES_TO_TEST-1)) begin
+              st <= 4'd3;                          // N 帧读完 -> 等回放
             end else begin
               lane       <= lane + 2'd1;
               frame_addr <= frame_addr + LANE_ADDR_GAP;
@@ -301,7 +306,7 @@ module iq_rw_selftest #(
         if (|iq_err_i || |iq_underrun_i)
           fail_q <= 1'b1;
         // 4 路完成 -> 结束本轮（pass 判定延迟到 round_end 拍，见下）
-        if (&ldone) begin
+        if (&ldone[LANES_TO_TEST-1:0]) begin
           running   <= 1'b0;
           round_end <= 1'b1;
         end
