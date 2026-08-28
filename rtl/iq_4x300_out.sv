@@ -97,7 +97,7 @@ module iq_4x300_out #(
 
   logic [LANES-1:0][1:0] cmd_tgl_sync;
   logic [LANES-1:0][1:0] fin_tgl_sync;
-  logic [1:0]            ui_err_sync;
+  (* ASYNC_REG = "TRUE" *) logic [1:0] ui_err_sync;  // ui->iq ´íÎóÍ¬²½Á´£¨¿çÓò´òÅÄ£©
   logic [LANES-1:0]      cmd_new_iq;
   logic [LANES-1:0]      finish_iq;
   logic                  ui_err_any_iq;
