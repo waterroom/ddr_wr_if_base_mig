@@ -2,99 +2,99 @@
 `default_nettype none
 
 // ============================================================================
-// ddr_wrif_core_iq — 4 路 300MHz IQ 预加载/回放核心（Verilog-2001 版本）
+// ddr_wrif_core_iq �� 4 · 300MHz IQ Ԥ����/�طź��ģ�Verilog-2001 �汾��
 // ----------------------------------------------------------------------------
-// 功能：
-//   SRIO 式命令流驱动 DDR 读写 —— 写帧把波形数据预加载进 DDR，读帧按 lane
-//   分派后经 MIG UI 读回，经 4 路独立异步 FIFO 缓冲后以 iq_clk(=300MHz)
-//   全速率并行输出 4 x 32bit 采样流。
+// ���ܣ�
+//   SRIO ʽ���������� DDR ��д ���� д֡�Ѳ�������Ԥ���ؽ� DDR����֡�� lane
+//   ���ɺ� MIG UI ���أ��� 4 ·�����첽 FIFO ������� iq_clk(=300MHz)
+//   ȫ���ʲ������ 4 x 32bit ��������
 //
-// 时钟域（4 个）：
-//   srio_clk  : 命令流输入域（156.25MHz），只做解析与 FIFO 写入
-//   ui_clk    : MIG 用户接口域（z669 的 ddr4_1000 为 250MHz），全部控制
-//               调度/读回/错误闩存都在本域
-//   iq_clk    : 输出采样域（300MHz），只做 FIFO 读与 4 路输出
-//   （复位 srio_rst/ui_rst/iq_rst 各随对应时钟域）
+// ʱ����4 ������
+//   srio_clk  : ������������156.25MHz����ֻ�������� FIFO д��
+//   ui_clk    : MIG �û��ӿ���z669 �� ddr4_1000 Ϊ 250MHz����ȫ������
+//               ����/����/�����Ŵ涼�ڱ���
+//   iq_clk    : ���������300MHz����ֻ�� FIFO ���� 4 ·���
+//   ����λ srio_rst/ui_rst/iq_rst �����Ӧʱ����
 //
-// 与 MIG 的关系：本模块只连 MIG 的 4 组 app 端口（地址/命令/写数据/读数据），
-// 不实例化 MIG —— 由外层顶层（如 ZU48_TOP.v）把本 core 与 ddr4_1000 IP 接好。
+// �� MIG �Ĺ�ϵ����ģ��ֻ�� MIG �� 4 �� app �˿ڣ���ַ/����/д����/�����ݣ���
+// ��ʵ���� MIG ���� ����㶥�㣨�� ZU48_TOP.v���ѱ� core �� ddr4_1000 IP �Ӻá�
 //
-// 移植到 ZU48_TOP.v 时的实参（与 z669 的 ddr4_1000 配置强相关）：
-//   .UI_DATA_WIDTH(512)  —— 必须等于 MIG 的 UI_DATA_WIDTH（ddr4_1000 为 512）
-//   .ADDR_BASE_SHIFT(6)  —— 地址最低有效位：log2(UI_DATA_WIDTH/8)，
-//                            512bit → 64B/beat → 6；256bit → 32B → 5
-//   .ADDR_STEP(8)        —— 相邻 beat 的地址步进（64B/8 = 8 个 8B 单位）,
-//                            由 MIG GUI 生成（8 对应 512bit UI）
-//   .BLOCK_BEATS(128)    —— 单块长度（beat 数），与仿真验证值一致
-//   .FIFO_WR_DEPTH(1024) —— 读回侧异步 FIFO 深度（<= 2 个连续块/路）
-//   .START_THRESH(1024)  —— 输出启动阈值（FIFO 水位 >= 该值才开始播放）
+// ��ֲ�� ZU48_TOP.v ʱ��ʵ�Σ��� z669 �� ddr4_1000 ����ǿ��أ���
+//   .UI_DATA_WIDTH(512)  ���� ������� MIG �� UI_DATA_WIDTH��ddr4_1000 Ϊ 512��
+//   .ADDR_BASE_SHIFT(6)  ���� ��ַ�����Чλ��log2(UI_DATA_WIDTH/8)��
+//                            512bit �� 64B/beat �� 6��256bit �� 32B �� 5
+//   .ADDR_STEP(8)        ���� ���� beat �ĵ�ַ������64B/8 = 8 �� 8B ��λ��,
+//                            �� MIG GUI ���ɣ�8 ��Ӧ 512bit UI��
+//   .BLOCK_BEATS(128)    ���� ���鳤�ȣ�beat �������������ֵ֤һ��
+//   .FIFO_WR_DEPTH(1024) ���� ���ز��첽 FIFO ��ȣ�<= 2 ��������/·��
+//   .START_THRESH(1024)  ���� ���������ֵ��FIFO ˮλ >= ��ֵ�ſ�ʼ���ţ�
 //
-// 已知限制（仿真结论，详见 doc/DDR4_xsim_调试报告_20260824.md §5J-5M）：
-//   每路连续读块数 >= 3 时 MIG 控制器/模型层会出现零时间振荡停滞；应用侧
-//   请保持"每路最多 2 连续块 + 调度间隙"的读取节奏，或上板实测长流播放。
+// ��֪���ƣ�������ۣ���� doc/DDR4_xsim_���Ա���_20260824.md ��5J-5M����
+//   ÿ·���������� >= 3 ʱ MIG ������/ģ�Ͳ�������ʱ����ͣ�ͣ�Ӧ�ò�
+//   �뱣��"ÿ·��� 2 ������ + ���ȼ�϶"�Ķ�ȡ���࣬���ϰ�ʵ�ⳤ�����š�
 // ============================================================================
 
 module ddr_wrif_core_iq #(
-  // ---- 与 MIG 配置相关的参数（见模块头移植说明） ----
-  parameter integer UI_DATA_WIDTH   = 256,   // MIG UI 数据位宽
-  parameter integer ADDR_BASE_SHIFT = 5,     // 地址移位：log2(UI_DATA_WIDTH/8)
-  parameter integer ADDR_STEP       = 8,     // 相邻 beat 地址步进
-  parameter integer BLOCK_BEATS     = 128,   // 单读块长度（UI beat 数）
-  parameter integer FIFO_WR_DEPTH   = 256,   // 读回 FIFO 深度
-  parameter integer START_THRESH    = 1024   // 播放启动水位阈值
+  // ---- �� MIG ������صĲ�������ģ��ͷ��ֲ˵���� ----
+  parameter integer UI_DATA_WIDTH   = 256,   // MIG UI ����λ��
+  parameter integer ADDR_BASE_SHIFT = 5,     // ��ַ��λ��log2(UI_DATA_WIDTH/8)
+  parameter integer ADDR_STEP       = 8,     // ���� beat ��ַ����
+  parameter integer BLOCK_BEATS     = 128,   // �����鳤�ȣ�UI beat ����
+  parameter integer FIFO_WR_DEPTH   = 256,   // ���� FIFO ���
+  parameter integer START_THRESH    = 1024   // ��������ˮλ��ֵ
 )(
-  // ---- 公共时钟/复位 ----
-  input  wire         ui_clk,             // MIG 用户接口时钟
-  input  wire         ui_rst,             // ui 域复位（与 MIG ui_rst 同源）
-  input  wire         init_calib_complete,// MIG 校准完成（高电平有效）
-  input  wire         srio_clk,           // 命令流输入时钟
-  input  wire         srio_rst,           // srio 域复位
-  input  wire         iq_clk,             // 输出采样时钟（300MHz）
-  input  wire         iq_rst,             // iq 域复位
+  // ---- ����ʱ��/��λ ----
+  input  wire         ui_clk,             // MIG �û��ӿ�ʱ��
+  input  wire         ui_rst,             // ui ��λ���� MIG ui_rst ͬԴ��
+  input  wire         init_calib_complete,// MIG У׼��ɣ��ߵ�ƽ��Ч��
+  input  wire         srio_clk,           // ����������ʱ��
+  input  wire         srio_rst,           // srio ��λ
+  input  wire         iq_clk,             // �������ʱ�ӣ�300MHz��
+  input  wire         iq_rst,             // iq ��λ
 
-  // ---- 命令流（srio 域） ----
-  input  wire [63:0]  cmd_data,           // 命令/数据 64bit 字流
-  input  wire         cmd_data_vld,       // 字流有效
-  input  wire         iq_sync,            // 播放同步（iq 域，跨域打拍）
+  // ---- ��������srio �� ----
+  input  wire [63:0]  cmd_data,           // ����/���� 64bit ����
+  input  wire         cmd_data_vld,       // ������Ч
+  input  wire         iq_sync,            // ����ͬ����iq �򣬿�����ģ�
 
-  // ---- 4 路 IQ 输出（iq 域） ----
-  output wire [3:0][31:0] iq_out,         // 4 路 32bit 采样输出
-  output wire [3:0]       iq_valid,       // 各路输出有效（逐拍）
-  output wire             iq_all_ready,   // 4 路 FIFO 水位均达启动阈值
-  output wire [3:0]       iq_ready,       // 各路"未欠载"状态
-  output wire [3:0]       iq_underrun,    // 各路欠载脉冲（输出空读）
-  output wire [3:0]       iq_overflow,    // 各路读回 FIFO 溢出脉冲
-  output wire [3:0]       iq_err,         // 各路错误闩存（欠载即闩存）
-  output wire [3:0]       lane_done,      // 各路帧播放完成脉冲
+  // ---- 4 · IQ �����iq �� ----
+  output wire [3:0][31:0] iq_out,         // 4 · 32bit �������
+  output wire [3:0]       iq_valid,       // ��·�����Ч�����ģ�
+  output wire             iq_all_ready,   // 4 · FIFO ˮλ����������ֵ
+  output wire [3:0]       iq_ready,       // ��·"δǷ��"״̬
+  output wire [3:0]       iq_underrun,    // ��·Ƿ�����壨����ն���
+  output wire [3:0]       iq_overflow,    // ��·���� FIFO �������
+  output wire [3:0]       iq_err,         // ��·�����Ŵ棨Ƿ�ؼ��Ŵ棩
+  output wire [3:0]       lane_done,      // ��·֡�����������
 
-  // ---- MIG 用户接口（ui 域） ----
-  output wire [28:0]         app_addr,    // 命令地址（行/列按 MIG 布局）
-  output wire [2:0]          app_cmd,     // 命令：0=写 1=读
-  output wire                app_en,      // 命令有效（app_rdy 握手）
-  input  wire                app_rdy,     // MIG 命令可接收
-  output wire [UI_DATA_WIDTH-1:0]     app_wdf_data,  // 写数据总线
-  output wire                        app_wdf_wren,  // 写数据有效
-  output wire                        app_wdf_end,   // 写数据末拍
-  output wire [(UI_DATA_WIDTH/8)-1:0] app_wdf_mask,  // 写字节使能（0=有效）
-  input  wire                        app_wdf_rdy,   // 写数据可接收
-  input  wire [UI_DATA_WIDTH-1:0]    app_rd_data,   // 读数据总线
-  input  wire                        app_rd_data_end, // 读数据末拍（未用）
-  input  wire                        app_rd_data_valid // 读数据有效
+  // ---- MIG �û��ӿڣ�ui �� ----
+  output wire [28:0]         app_addr,    // �����ַ����/�а� MIG ���֣�
+  output wire [2:0]          app_cmd,     // ���0=д 1=��
+  output wire                app_en,      // ������Ч��app_rdy ���֣�
+  input  wire                app_rdy,     // MIG ����ɽ���
+  output wire [UI_DATA_WIDTH-1:0]     app_wdf_data,  // д��������
+  output wire                        app_wdf_wren,  // д������Ч
+  output wire                        app_wdf_end,   // д����ĩ��
+  output wire [(UI_DATA_WIDTH/8)-1:0] app_wdf_mask,  // д�ֽ�ʹ�ܣ�0=��Ч��
+  input  wire                        app_wdf_rdy,   // д���ݿɽ���
+  input  wire [UI_DATA_WIDTH-1:0]    app_rd_data,   // ����������
+  input  wire                        app_rd_data_end, // ������ĩ�ģ�δ�ã�
+  input  wire                        app_rd_data_valid // ��������Ч
 );
 
   // ==========================================================================
-  // 1. 命令解析器（srio 域）：把 cmd 字流拆成 写命令/写数据/4 路读命令
+  // 1. �����������srio �򣩣��� cmd ������� д����/д����/4 ·������
   // ==========================================================================
-  logic        wr_cmd_full;    // 写命令 FIFO 满（背压解析器）
-  logic        wr_cmd_wr_en;   // 写命令 FIFO 写使能
-  logic [127:0] wr_cmd_din;    // 写命令字 {len[63:0], addr[63:0]}
-  logic        wr_data_full;   // 写数据 FIFO 满
-  logic        wr_data_wr_en;  // 写数据 FIFO 写使能
-  logic [63:0] wr_data_din;    // 写数据字
-  logic [3:0]  rd_cmd_full;    // 4 路读命令 FIFO 满
-  logic [3:0]  rd_cmd_wr_en;   // 4 路读命令 FIFO 写使能
-  logic [191:0] rd_cmd_din;    // 读命令字 {len[63:0], addr[63:0], ctrl[63:0]}
-  logic        frame_err;      // 帧格式错误（未用，预留）
+  logic        wr_cmd_full;    // д���� FIFO ������ѹ��������
+  logic        wr_cmd_wr_en;   // д���� FIFO дʹ��
+  logic [127:0] wr_cmd_din;    // д������ {len[63:0], addr[63:0]}
+  logic        wr_data_full;   // д���� FIFO ��
+  logic        wr_data_wr_en;  // д���� FIFO дʹ��
+  logic [63:0] wr_data_din;    // д������
+  logic [3:0]  rd_cmd_full;    // 4 ·������ FIFO ��
+  logic [3:0]  rd_cmd_wr_en;   // 4 ·������ FIFO дʹ��
+  logic [191:0] rd_cmd_din;    // �������� {len[63:0], addr[63:0], ctrl[63:0]}
+  logic        frame_err;      // ֡��ʽ����δ�ã�Ԥ����
 
   srio_cmd_parse_iq u_parse (
     .srio_clk      (srio_clk),
@@ -114,27 +114,27 @@ module ddr_wrif_core_iq #(
   );
 
   // ==========================================================================
-  // 2. CDC FIFO（srio -> ui）：命令/数据跨时钟缓冲
-  //    读侧用 data_valid 指示"读使能后 1 拍数据有效"，由各消费方 FSM 配合
+  // 2. CDC FIFO��srio -> ui��������/���ݿ�ʱ�ӻ���
+  //    ������ data_valid ָʾ"��ʹ�ܺ� 1 ��������Ч"���ɸ����ѷ� FSM ���
   // ==========================================================================
-  logic        wr_cmd_rd_en;              // 写命令 FIFO 读使能（wr_path 拉）
+  logic        wr_cmd_rd_en;              // д���� FIFO ��ʹ�ܣ�wr_path ����
   logic [127:0] wr_cmd_dout;
   logic        wr_cmd_empty, wr_cmd_valid;
 
-  logic        wr_data_rd_en;             // 写数据 FIFO 读使能（wr_path 拉）
+  logic        wr_data_rd_en;             // д���� FIFO ��ʹ�ܣ�wr_path ����
   logic [63:0] wr_data_dout;
   logic        wr_data_empty, wr_data_valid;
-  logic [31:0] wr_data_count;             // 写数据 FIFO 水位（ui 域）
+  logic [31:0] wr_data_count;             // д���� FIFO ˮλ��ui ��
 
-  logic [3:0]  rd_cmd_rd_en;              // 4 路读命令 FIFO 读使能
+  logic [3:0]  rd_cmd_rd_en;              // 4 ·������ FIFO ��ʹ��
   logic [3:0][191:0] rd_cmd_dout;
   logic [3:0]  rd_cmd_empty, rd_cmd_valid;
 
-  // 写命令 FIFO：深 16，命令量小，防解析器溢出即可
+  // д���� FIFO���� 16��������С�����������������
   async_fifo_xpm #(.WRITE_DATA_WIDTH(128), .READ_DATA_WIDTH(128),
                    .FIFO_WRITE_DEPTH(16), .PROG_FULL_THRESH(11))
   u_wr_cmd_fifo (
-    .rst           (ui_rst),               // 复位统一用 ui_rst（两侧同源）
+    .rst           (ui_rst),               // ��λͳһ�� ui_rst������ͬԴ��
     .wr_clk        (srio_clk),
     .wr_en         (wr_cmd_wr_en),
     .din           (wr_cmd_din),
@@ -150,7 +150,7 @@ module ddr_wrif_core_iq #(
     .rd_data_count ()
   );
 
-  // 写数据 FIFO：深 2048，缓存整帧波形数据（64bit 字）
+  // д���� FIFO���� 2048��������֡�������ݣ�64bit �֣�
   async_fifo_xpm #(.WRITE_DATA_WIDTH(64), .READ_DATA_WIDTH(64),
                    .FIFO_WRITE_DEPTH(2048), .PROG_FULL_THRESH(1980))
   u_wr_data_fifo (
@@ -170,7 +170,7 @@ module ddr_wrif_core_iq #(
     .rd_data_count (wr_data_count)
   );
 
-  // 4 路读命令 FIFO：每路深 16，独立背压
+  // 4 ·������ FIFO��ÿ·�� 16��������ѹ
   genvar g;
   generate
     for (g = 0; g < 4; g = g + 1) begin : gen_rd_cmd_fifo
@@ -196,13 +196,13 @@ module ddr_wrif_core_iq #(
   endgenerate
 
   // ==========================================================================
-  // 3. 写路径（ui 域，单实例）：预加载波形 —— 命令/数据 -> MIG 写通道
-  //    状态机：取命令 -> 等数据齐 -> 组 UI beat -> 发 app 命令 -> 流写 WDF
+  // 3. д·����ui �򣬵�ʵ������Ԥ���ز��� ���� ����/���� -> MIG дͨ��
+  //    ״̬����ȡ���� -> �������� -> �� UI beat -> �� app ���� -> ��д WDF
   // ==========================================================================
-  logic        wr_req;         // 写命令请求（进仲裁器）
-  logic        wr_accept;      // 仲裁器授予写通道（app_cmd 已发出）
-  logic        wr_done;        // 写帧完成（WDF 末拍已收）
-  logic [28:0] wr_addr;        // 写目标地址
+  logic        wr_req;         // д�������󣨽��ٲ�����
+  logic        wr_accept;      // �ٲ�������дͨ����app_cmd �ѷ�����
+  logic        wr_done;        // д֡��ɣ�WDF ĩ�����գ�
+  logic [28:0] wr_addr;        // дĿ���ַ
 
   wr_path_iq #(.MAX_BEATS(128), .UI_DATA_WIDTH(UI_DATA_WIDTH),
                .ADDR_BASE_SHIFT(ADDR_BASE_SHIFT), .ADDR_STEP(ADDR_STEP))
@@ -231,18 +231,18 @@ module ddr_wrif_core_iq #(
   );
 
   // ==========================================================================
-  // 4. 读路径 x4（ui 域）：每路独立 FSM —— 取读命令 -> 逐块发 MIG 读命令
-  //    -> 数据经 lane_splitter 写入自身 FIFO；多块地址自行推进，帧末回绕
-  //    注意：read 是块串行调度的（一次只有一路在发命令流），读回数据由
-  //    lane_splitter 按 grant_read/grant_lane 路由到当前 lane 的 FIFO
+  // 4. ��·�� x4��ui �򣩣�ÿ·���� FSM ���� ȡ������ -> ��鷢 MIG ������
+  //    -> ���ݾ� lane_splitter д������ FIFO������ַ�����ƽ���֡ĩ����
+  //    ע�⣺read �ǿ鴮�е��ȵģ�һ��ֻ��һ·�ڷ���������������������
+  //    lane_splitter �� grant_read/grant_lane ·�ɵ���ǰ lane �� FIFO
   // ==========================================================================
-  logic [3:0]  rd_req;           // 各路块读请求（进仲裁器）
-  logic [3:0]  rd_accept;        // 仲裁器授予读（app_cmd 已按 lane 发出）
-  logic [3:0]  rd_done;          // 各路当前块读完成
-  logic [3:0]  lane_finish;      // 各路整帧完成（loop=0）或回绕（loop=1）
-  logic [3:0][28:0] rd_addr;     // 各路当前读地址
-  logic [3:0][31:0] rd_fifo_count; // 各路读回 FIFO 水位（ui 域）
-  logic [3:0][31:0] rd_blk_beats;  // 各路当前块长（beat 数，供 splitter 计数）
+  logic [3:0]  rd_req;           // ��·������󣨽��ٲ�����
+  logic [3:0]  rd_accept;        // �ٲ����������app_cmd �Ѱ� lane ������
+  logic [3:0]  rd_done;          // ��·��ǰ������
+  logic [3:0]  lane_finish;      // ��·��֡��ɣ�loop=0������ƣ�loop=1��
+  logic [3:0][28:0] rd_addr;     // ��·��ǰ����ַ
+  logic [3:0][31:0] rd_fifo_count; // ��·���� FIFO ˮλ��ui ��
+  logic [3:0][31:0] rd_blk_beats;  // ��·��ǰ�鳤��beat ������ splitter ������
 
   generate
     for (g = 0; g < 4; g = g + 1) begin : gen_rd_path
@@ -272,8 +272,8 @@ module ddr_wrif_core_iq #(
   endgenerate
 
   // ==========================================================================
-  // 5. 错误闩存（ui 域）：FIFO 溢出即闩存；新读命令发出时清除 ——
-  //    任一 lane 出错则 halt 仲裁（停止一切新命令），待外部复位恢复
+  // 5. �����Ŵ棨ui �򣩣�FIFO ������Ŵ棻�¶������ʱ��� ����
+  //    ��һ lane ������ halt �ٲã�ֹͣһ������������ⲿ��λ�ָ�
   // ==========================================================================
   logic [3:0] ui_err;
   integer k;
@@ -283,17 +283,17 @@ module ddr_wrif_core_iq #(
     end else begin
       for (k = 0; k < 4; k = k + 1) begin
         if (iq_overflow[k])
-          ui_err[k] <= 1'b1;      // 溢出：闩存该 lane 错误
+          ui_err[k] <= 1'b1;      // ������Ŵ�� lane ����
         if (rd_cmd_rd_en[k])
-          ui_err[k] <= 1'b0;      // 新命令：清除该 lane 错误
+          ui_err[k] <= 1'b0;      // ���������� lane ����
       end
     end
   end
 
   // ==========================================================================
-  // 6. 输出侧错误同步（iq -> ui）：欠载/播放错误跨时钟打拍两拍（ASYNC_REG）
-  //    注意：原稿只取 lane[1] 的同步结果（iq_err_sync[1]，2bit），若要
-  //    汇总 4 路请将下方赋值改为 4 路按位或 —— 仿真验证与之一致
+  // 6. ��������ͬ����iq -> ui����Ƿ��/���Ŵ����ʱ�Ӵ������ģ�ASYNC_REG��
+  //    ע�⣺ԭ��ֻȡ lane[1] ��ͬ�������iq_err_sync[1]��2bit������Ҫ
+  //    ���� 4 ·�뽫�·���ֵ��Ϊ 4 ·��λ�� ���� ������֤��֮һ��
   // ==========================================================================
   (* ASYNC_REG = "TRUE" *) reg [3:0][1:0] iq_err_sync;
   wire [3:0] iq_err_ui;
@@ -305,19 +305,19 @@ module ddr_wrif_core_iq #(
         iq_err_sync[k] <= {iq_err_sync[k][0], iq_err[k]};
     end
   end
-  assign iq_err_ui = {2'b0, iq_err_sync[1]};   // 与 .sv 原稿语义一致
+  assign iq_err_ui = {2'b0, iq_err_sync[1]};   // �� .sv ԭ������һ��
 
-  wire halt_ui;                                 // 全局停机：写/读仲裁全部冻结
+  wire halt_ui;                                 // ȫ��ͣ����д/���ٲ�ȫ������
   assign halt_ui = |ui_err || |iq_err_ui;
 
   // ==========================================================================
-  // 7. 5 路块仲裁器（ui 域）：写 1 路 + 读 4 路，块级串行 ——
-  //    * 任一时刻只有一个申请者拿到 app 通道（命令 + 数据读回均独占）
-  //    * 读优先级固定高于写；读内部按 lane 轮转
-  //    * halt 时拒绝一切新命令（已发出的块可正常收发完）
+  // 7. 5 ·���ٲ�����ui �򣩣�д 1 · + �� 4 ·���鼶���� ����
+  //    * ��һʱ��ֻ��һ���������õ� app ͨ�������� + ���ݶ��ؾ���ռ��
+  //    * �����ȼ��̶�����д�����ڲ��� lane ��ת
+  //    * halt ʱ�ܾ�һ��������ѷ����Ŀ�������շ��꣩
   // ==========================================================================
-  wire        grant_read;   // 1 = 当前授予读（写不可插队）
-  wire [1:0]  grant_lane;   // 被授予的读 lane 编号
+  wire        grant_read;   // 1 = ��ǰ�������д���ɲ�ӣ�
+  wire [1:0]  grant_lane;   // ������Ķ� lane ���
 
   wr_rd_arb_iq u_arb (
     .ui_clk      (ui_clk),
@@ -340,14 +340,14 @@ module ddr_wrif_core_iq #(
   );
 
   // ==========================================================================
-  // 8. 读数据路由（lane splitter）：grant 期间把 app_rd_data 写进被授予
-  //    lane 的 FIFO；每块按 rd_blk_beats 计数，非 grant 期间跟随"多收的
-  //    尾巴 beat"（splitter 内部带块尾巴追平逻辑，防止块切换丢数据）
+  // 8. ������·�ɣ�lane splitter����grant �ڼ�� app_rd_data д��������
+  //    lane �� FIFO��ÿ�鰴 rd_blk_beats �������� grant �ڼ����"���յ�
+  //    β�� beat"��splitter �ڲ�����β��׷ƽ�߼�����ֹ���л������ݣ�
   // ==========================================================================
-  wire [3:0] rd_data_wr_en;                    // 4 路 FIFO 写使能
-  wire [3:0][UI_DATA_WIDTH-1:0] rd_data_din;   // 4 路 FIFO 写入数据
-  wire [3:0] fifo_full;                        // 4 路 FIFO 满标志（反压 splitter）
-  wire [3:0] overflow;                         // 4 路溢出脉冲
+  wire [3:0] rd_data_wr_en;                    // 4 · FIFO дʹ��
+  wire [3:0][UI_DATA_WIDTH-1:0] rd_data_din;   // 4 · FIFO д������
+  wire [3:0] fifo_full;                        // 4 · FIFO ����־����ѹ splitter��
+  wire [3:0] overflow;                         // 4 ·�������
 
   lane_splitter #(.UI_DATA_WIDTH(UI_DATA_WIDTH))
   u_splitter (
@@ -366,10 +366,10 @@ module ddr_wrif_core_iq #(
   assign iq_overflow = overflow;
 
   // ==========================================================================
-  // 9. 输出级（iq 域）：4 路 UI->IQ 异步 FIFO + 300MHz 并行连续播放
-  //    * 水位达 START_THRESH 才启动（iq_all_ready），保证启播后不欠载
-  //    * 帧播放完输出 lane_done；FIFO 读空且帧未完成则 iq_underrun/iq_err
-  //    * iq_sync 同步门控多路同时启播
+  // 9. �������iq �򣩣�4 · UI->IQ �첽 FIFO + 300MHz ������������
+  //    * ˮλ�� START_THRESH ��������iq_all_ready������֤������Ƿ��
+  //    * ֡��������� lane_done��FIFO ������֡δ����� iq_underrun/iq_err
+  //    * iq_sync ͬ���ſض�·ͬʱ����
   // ==========================================================================
   iq_4x300_out #(.UI_DATA_WIDTH(UI_DATA_WIDTH),
                  .FIFO_WR_DEPTH(FIFO_WR_DEPTH),
@@ -384,9 +384,9 @@ module ddr_wrif_core_iq #(
     .wr_data_i      (rd_data_din),
     .fifo_full_o    (fifo_full),
     .fifo_wr_count_o(rd_fifo_count),
-    .cmd_new_i      (rd_cmd_rd_en),         // 新命令即"新帧开始"（清零 finish）
-    .finish_i       (lane_finish),          // 帧结束标记
-    .ui_err_any     (|ui_err),              // 错误闩存汇总（停止播放）
+    .cmd_new_i      (rd_cmd_rd_en),         // �����"��֡��ʼ"������ finish��
+    .finish_i       (lane_finish),          // ֡�������
+    .ui_err_any     (|ui_err),              // �����Ŵ���ܣ�ֹͣ���ţ�
     .iq_sync        (iq_sync),
     .iq_out         (iq_out),
     .iq_valid       (iq_valid),
