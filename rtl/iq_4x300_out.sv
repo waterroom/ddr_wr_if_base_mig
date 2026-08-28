@@ -24,7 +24,7 @@ module iq_4x300_out #(
   input  var logic [LANES-1:0]                    finish_i,
   input  var logic                                ui_err_any,
 
-  input  var logic                                iq_sync,
+  input  var logic                                iq_sync,  // 播放同步端口（保留，未参与启动）
   output var logic [LANES-1:0][31:0]              iq_out,
   output var logic [LANES-1:0]                    iq_valid,
   output var logic                                iq_all_ready,
@@ -77,16 +77,8 @@ module iq_4x300_out #(
   assign iq_all_ready = &ready;
   assign iq_ready     = ready;
 
-  // ---- sync edge detect ----
-  logic [2:0] sync_d;
-  logic sync_edge;
-  always_ff @(posedge iq_clk) begin
-    if (iq_rst)
-      sync_d <= '0;
-    else
-      sync_d <= {sync_d[1:0], iq_sync};
-  end
-  assign sync_edge = sync_d[2] && !sync_d[1];
+  // ---- iq_sync：端口保留（不再作为播放启动门）----
+  // 如需外部同步起播，恢复 sync_d/sync_edge 检测并在 per-lane start 加回即可
 
   // ---- ui -> iq toggle CDC for per-lane commands/finish ----
   logic [LANES-1:0] cmd_tgl_ui;
@@ -169,8 +161,9 @@ module iq_4x300_out #(
           started[k]     <= 1'b0;
         end
 
-        // per-lane start gate: a lane not commanded simply never becomes ready
-        if (sync_edge && ready[k] && !halt)
+        // per-lane start: FIFO 水位就绪即播（无外部 iq_sync 启动门）。
+        // 读指令下发 -> 读回 FIFO 满 -> 自动起播。
+        if (ready[k] && !halt)
           started[k] <= 1'b1;
 
         if (halt)

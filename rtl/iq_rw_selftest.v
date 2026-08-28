@@ -18,9 +18,8 @@
 //   pattern：lane L 第 n 个 32bit 样本 = n*4 + L
 //
 // 数据规模（参数可调）：每路 1024 样本(4KB) —— 等于 START_THRESH 播放阈值，
-//   读回后 FIFO 打满即触发 iq_all_ready 播放。
-// LANES_TO_TEST=1..4：单路排查时只存/读/校验 lane0；此时 iq_all_ready（4 路
-//   与门）不会满足，顶层 iq_sync 应改接 VIO 手动触发（点一次播一轮）。；播放期间 DDR 读带宽
+//   读回后 FIFO 打满即自动起播（iq_4x300_out 无 iq_sync 启动门，水位就绪即播）。
+// LANES_TO_TEST=1..4：单路排查时只存/读/校验 lane0。播放期间 DDR 读带宽
 //   (512bit@250MHz=16GB/s) 远大于播放速率(4x32bit@300MHz) ，不会欠载。
 //
 // 时序（约）：写 4 帧 + 读 4 帧 srio 域约 30us 送完；回放约 4us。
