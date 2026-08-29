@@ -23,7 +23,7 @@ echo "=== vlog user RTL+TB ==="
 vlog -sv $DEF $INC \
   $S/rtl/async_fifo_xpm.sv $S/rtl/lane_splitter.sv $S/rtl/srio_cmd_parse_iq.sv \
   $S/rtl/wr_path_iq.sv $S/rtl/wr_rd_arb_iq.sv $S/rtl/rd_path_iq.sv \
-  $S/rtl/iq_4x300_out.sv $S/rtl/ddr_wrif_core_iq.sv $S/rtl/ddr_wrif_top_iq_ddr4.sv \
+  $S/rtl/iq_4x300_out.sv $S/rtl/ddr_wrif_core_iq.v $S/rtl/ddr_wrif_top_iq_ddr4.sv \
   $S/tb/tb_ddr_wrif_iq.sv > vlog_user.log 2>&1 || { tail -20 vlog_user.log; exit 1; }
 tail -2 vlog_user.log
 echo "=== vlog IP RTL ==="
