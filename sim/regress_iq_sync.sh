@@ -1,6 +1,10 @@
 #!/bin/bash
 # 300MHz TB_FAST 回归（iq_sync 启动门移除后验证）
 set -x
+# 0) 重新生成仿真脚本（含 fileset 清理与最新文件列表）
+cd /c/zcode_chat/ddr_wr_if_base_mig/sim
+"C:/Xilinx/Vivado/2022.1/bin/vivado.bat" -mode batch -source run_full_ns.tcl -nolog -nojournal > regress_gen.log 2>&1
+grep -q SCRIPTS_GENERATED regress_gen.log || { echo GEN-FAIL; tail -20 regress_gen.log; exit 1; }
 cd /c/zcode_chat/ddr_wr_if_base_mig/sim/exproj_ddr4/ddr4_1000_ex.sim/sim_1/behav/xsim || exit 1
 V='C:\Xilinx\Vivado\2022.1\bin'
 
