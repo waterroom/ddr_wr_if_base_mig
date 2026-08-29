@@ -1,8 +1,10 @@
 `timescale 1ps/1ps
 `default_nettype none
-
-// Write path, same FSM as v1 baseline, parameterized for UI width and
-// address mapping. One instance, used by all write frames (write has no lane).
+// 写路径(单实例，所有写帧共用)：取写命令(len+addr) -> 等 wr_data_count
+// 达到帧字数 -> WR_FILL 从 wr_data FIFO 逐字组 UI beat_buf -> WR_REQ 申请
+// 仲裁 -> WR_STRM 连续写 app_wdf。单帧上限 MAX_BEATS 个 beat。
+// 注意：wr_req 在数据齐后才拉高，数据未齐窗口读命令可合法插队
+// (命令源需保证写读间隔，见 doc/架构与模块指南.md 5)。
 
 module wr_path_iq #(
   parameter int MAX_BEATS       = 128,

@@ -1,10 +1,9 @@
 `timescale 1ps/1ps
 `default_nettype none
-
-// DDR4 target top (ZU48, xczu48dr-fsvg1517-2-i).
-// Instantiates the confirmed ddr4_1000 IP (native interface) + IQ core.
-// Port names match the instantiation in the ZU48 reference project.
-// sys_clk_i = 100 MHz, sys_rst = active-high (inverted for the IP).
+// DDR4 顶层封装(ZU48, xczu48dr)：例化 ddr4_1000 IP(原生 UI) + ddr_wrif_core_iq。
+// sys_rst 高有效(IP xci 极性)；ui_rst = ui_clk_sync_rst | ~calib_done。
+// 注：ZU48_TOP.v 若在顶层直接集成 core(MIG 例化在顶层)，本文件可不参与
+// 综合，仅作为独立封装参考与仿真载体。
 
 module ddr_wrif_top_iq_ddr4 #(
   parameter int UI_DATA_WIDTH   = 512,

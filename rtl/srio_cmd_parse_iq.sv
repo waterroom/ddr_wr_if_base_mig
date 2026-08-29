@@ -1,10 +1,12 @@
 `timescale 1ps/1ps
 `default_nettype none
-
-// 4-lane read replay: SRIO frame parser.
-// Write frames: original v1 format, unchanged (W6=addr, W7=len, W8..=data).
-// Read frames: W6=addr, W7=len, W8=ctrl(lane/loop/mode), W9=reserved, W10=trailer.
-// Lane is distributed to one of 4 read-command FIFOs.
+// SRIO 命令帧解析器(帧格式详见 doc/架构与模块指南.md 3)：
+//   写帧: W6 地址 W7 长度(<=4096B 且 8 对齐) W8.. 数据 -> wr_cmd/wr_data FIFO
+//   读帧: W6 地址 W7 长度 W8 ctrl{bit3=1, bit[2:1]=lane, bit0=loop} W9 保留
+//         -> 读命令推入对应 lane 的 rd_cmd FIFO
+// accept = vld 且全部目标 FIFO 非满；accept=0 时该字被丢弃(无背压接口)：
+// 命令源速率必须低于消费速率(64bit x ui_clk)，否则会丢字。
+// 帧尾 FTR_MAGIC 校验失败置 frame_err(仅指示，不阻断)。
 
 module srio_cmd_parse_iq #(
   parameter int MAX_WR_LEN_BYTES = 4096

@@ -1,8 +1,12 @@
 `timescale 1ps/1ps
 `default_nettype none
-
-// 4-lane output stage: per-lane async FIFO (UI width -> 32 bit @ iq_clk),
-// prefill readiness, external sync release, per-lane underrun/done/error.
+// 4 路输出级：每路一个 UI 宽 -> 32bit 异步 FIFO，iq_clk 域连续播放。
+// 职责：水位就绪判定(ready/iq_all_ready)、起播门控(started)、欠载检测
+//       (空读 8 拍 -> underrun/err 闩存)、帧完成(lane_done)。
+// 起播模式 SYNC_START：0=逐路即播(各路就绪即起播，读哪路播哪路)
+//                      1=等齐(所有已命令路就绪后同拍起播，4 路相位对齐)
+// armed=该路读命令到达置位/帧完成清零；未命令路不阻塞启动。
+// iq_sync 端口保留但已不参与启动(历史接口兼容)。
 
 module iq_4x300_out #(
   parameter int UI_DATA_WIDTH = 256,

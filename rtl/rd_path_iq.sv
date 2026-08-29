@@ -1,9 +1,11 @@
 `timescale 1ps/1ps
 `default_nettype none
-
-// Read path per lane: issues one block of read commands at a time
-// (min(BLOCK_BEATS, remaining)), waits for the block data to drain,
-// then requests the next block. loop=1 replays the whole command.
+// 每路读路径：从该路读命令 FIFO 取命令(addr/len/ctrl)，块串行推进：
+// 一次发 min(BLOCK_BEATS, remaining) 个 beat 的读命令，等该块数据全部
+// 返回(rd_done)再发下一块；块间地址按块字节数自推进。
+// ctrl[0]=loop 回绕：整帧读完后 remaining/base_r 复位，持续重播。
+// issue_started 门控：首块 accept 前不使用 data 计数，防跨路计数污染。
+// lane_finish：loop=0 时整帧完成脉冲；loop=1 无完成(持续回绕)。
 
 module rd_path_iq #(
   parameter int UI_DATA_WIDTH   = 256,

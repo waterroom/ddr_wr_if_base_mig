@@ -1,9 +1,10 @@
 `timescale 1ps/1ps
 `default_nettype none
-
-// 5-way block arbiter: 1 write + 4 read lanes.
-// Write priority. Read lanes served round-robin at block granularity.
-// A read block is complete when the granted lane's rd_done pulses.
+// 5 路块仲裁器：写(1) + 读(4 lane)，块级串行，任一时刻仅一路占用
+// MIG 命令通道。优先级：写优先(wr_req 到即授写)；读间轮转(rr_ptr)。
+// halt 时拒绝一切新命令(已发出的块正常收发完)。
+// grant_read/grant_lane 供 lane_splitter 路由读回数据。
+// 注意：写路径 wr_req 在其数据齐后才拉高，该窗口读命令合法插队。
 
 module wr_rd_arb_iq (
   input  var logic         ui_clk,

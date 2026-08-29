@@ -1,8 +1,9 @@
 `timescale 1ps/1ps
 `default_nettype none
-
-// Routes returned MIG read data to the currently granted lane FIFO.
-// Block-serial scheduling guarantees only one lane has read data in flight.
+// 读回数据路由：grant 期间把 app_rd_data 写入被授予 lane 的 FIFO。
+// 块串行调度下同一时刻只有一路读数据在途；rd_blk_beats 提供各路块长，
+// 非 grant 期间跟随块尾巴 beat(跨 grant 边界的尾部数据仍归前一路)。
+// rd_data_full 反压丢弃会计入 overflow(经 core 闩存为 ui_err -> halt)。
 
 module lane_splitter #(
   parameter int UI_DATA_WIDTH = 256
