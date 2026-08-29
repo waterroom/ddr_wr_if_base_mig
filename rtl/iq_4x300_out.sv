@@ -8,9 +8,9 @@ module iq_4x300_out #(
   parameter int UI_DATA_WIDTH = 256,
   parameter int FIFO_WR_DEPTH = 256,
   parameter int START_THRESH  = 1024,
-  parameter int LANES         = 4
-),
-  parameter int SYNC_START = 0,(
+  parameter int LANES         = 4,
+  parameter int SYNC_START    = 0
+)(
   input  var logic                                ui_clk,
   input  var logic                                ui_rst,
   input  var logic                                iq_clk,
