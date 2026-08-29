@@ -12,7 +12,7 @@ C:/zcode_chat/ddr_wr_if_base_mig/rtl/wr_path_iq.sv
 C:/zcode_chat/ddr_wr_if_base_mig/rtl/wr_rd_arb_iq.sv
 C:/zcode_chat/ddr_wr_if_base_mig/rtl/rd_path_iq.sv
 C:/zcode_chat/ddr_wr_if_base_mig/rtl/iq_4x300_out.sv
-C:/zcode_chat/ddr_wr_if_base_mig/rtl/ddr_wrif_core_iq.sv
+C:/zcode_chat/ddr_wr_if_base_mig/rtl/ddr_wrif_core_iq.v
 C:/zcode_chat/ddr_wr_if_base_mig/rtl/ddr_wrif_top_iq_ddr4.sv
 C:/zcode_chat/ddr_wr_if_base_mig/tb/tb_ddr_wrif_iq.sv
 D:/prj/z669/ZU48_F1_V100_4P8G_sync_260824/ZU48_F1_V100.ip_user_files/sim_scripts/ddr4_1000/xsim/../../../../ZU48_F1_V100.gen/sources_1/ip/ddr4_1000/bd_0/ip/ip_6/sim/bd_c20c_lmb_bram_I_0.v
