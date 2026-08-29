@@ -37,6 +37,8 @@ module iq_rw_selftest #(
   parameter [63:0] BASE_ADDR     = 64'h0000_0000_4000_0000, // 写/读基址（1GB 偏移）
   parameter integer SMP_PER_LANE = 1024,  // 每路样本数（4B/样本；须 >= START_THRESH）
   parameter integer LANE_ADDR_GAP = 16384, // 每路地址间隔（16KB = 4096 样本容量）
+  parameter integer WR_READ_GAP   = 6000,  // 写->读间隔拍数（300MHz 下 20us；
+                                          //  仲裁器读优先，无间隔会踩到未写区域）
   parameter integer LANES_TO_TEST = 4      // 参与测试的路数（1..4）：
                                           //   4 = 4 路全测（默认）
                                           //   1 = 只存/读/校验 lane0（单路排查）
@@ -113,6 +115,7 @@ module iq_rw_selftest #(
   reg  [9:0]  widx;            // 帧内字序号（写帧最多 521 字，10bit 够）
   reg  [63:0] frame_addr;      // 当前帧地址（写=读同一地址空间）
   reg  [63:0] data_cnt;        // 数据字序号 g（0..511）
+  reg  [15:0] gap_cnt;         // 写->读间隔计数
 
   always @(posedge srio_clk) begin
     if (srio_rst) begin
@@ -121,6 +124,7 @@ module iq_rw_selftest #(
       widx      <= 10'd0;
       frame_addr<= 64'd0;
       data_cnt  <= 64'd0;
+      gap_cnt  <= 16'd0;
       cmd_o     <= 64'd0;
       cmd_vld_o <= 1'b0;
     end else begin
@@ -179,10 +183,11 @@ module iq_rw_selftest #(
             widx      <= 10'd0;
             data_cnt  <= 64'd0;
             if (lane == (LANES_TO_TEST-1)) begin
-              // N 帧写完 -> 读帧阶段（addr 回第一路）
+              // N 帧写完 -> 落盘间隔（等 4 帧写全部进 DDR）-> 读帧阶段
               lane       <= 2'd0;
               frame_addr <= BASE_ADDR;
-              st         <= 4'd2;
+              gap_cnt    <= WR_READ_GAP[15:0];
+              st         <= 4'd5;
             end else begin
               // 下一 lane：地址推进 16KB
               lane       <= lane + 2'd1;
@@ -190,6 +195,15 @@ module iq_rw_selftest #(
             end
           end
         end
+
+        // ---------------- 5: 写落盘间隔 ----------------
+        4'd5: begin
+          if (gap_cnt == 16'd0)
+            st <= 4'd2;                          // 间隔到 -> 开始发读帧
+          else
+            gap_cnt <= gap_cnt - 16'd1;
+        end
+
 
         // ---------------- 2: 读帧 x4 ----------------
         4'd2: begin
