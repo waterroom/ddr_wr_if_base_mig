@@ -329,26 +329,14 @@ module tb_ddr_wrif_iq;
 
   // Verify all 4 lanes are valid on the same cycle and data matches.
   task automatic verify_all_lanes(input int start_idx, input int count);
-    // 首样本沿对齐（同 verify_lane）：等 4 路 valid 首次同时拉高的那一拍。
-    @(posedge iq_clk);
-    while (u_dut.iq_valid === 4'hF) @(posedge iq_clk);   // 等低
-    while (u_dut.iq_valid !== 4'hF) @(posedge iq_clk);   // 等首沿（样本 0 拍）
-    for (int n = 0; n < count; n++) begin
-      if (n > 0) begin
-        @(posedge iq_clk);
-        if (u_dut.iq_valid !== 4'hF)
-          while (u_dut.iq_valid !== 4'hF) @(posedge iq_clk);
-      end
-      if (u_dut.iq_valid !== 4'hF)
-        check("4-lane same-cycle valid", 1'b0);
-      for (int l = 0; l < 4; l++) begin
-        logic [31:0] exp;
-        exp = ((start_idx + n) * 4 + l) & 32'hFFFFFFFF;
-        if (u_dut.iq_out[l] !== exp)
-          check($sformatf("all-lanes lane%0d sample%0d (got %08h exp %08h)",
-                          l, start_idx+n, u_dut.iq_out[l], exp), 1'b0);
-      end
-    end
+    // lane-independent start mode: each lane aligns on its own valid 0->1
+    // edge (verify_lane), so unequal per-lane start times are fine.
+    fork
+      verify_lane(0, start_idx, count);
+      verify_lane(1, start_idx, count);
+      verify_lane(2, start_idx, count);
+      verify_lane(3, start_idx, count);
+    join
   endtask
 
   task automatic force_rd_path_idle(input int lane);

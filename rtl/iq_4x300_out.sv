@@ -9,7 +9,8 @@ module iq_4x300_out #(
   parameter int FIFO_WR_DEPTH = 256,
   parameter int START_THRESH  = 1024,
   parameter int LANES         = 4
-)(
+),
+  parameter int SYNC_START = 0,(
   input  var logic                                ui_clk,
   input  var logic                                ui_rst,
   input  var logic                                iq_clk,
@@ -169,10 +170,15 @@ module iq_4x300_out #(
         if (lane_done_q[k])
           armed[k] <= 1'b0;
 
-        // start: every commanded lane's FIFO at watermark -> sync start
-        // (4-lane aligned; un-commanded lanes never block)
-        if (|armed && (armed & ~ready) == '0 && !halt) begin
-          started[k] <= 1'b1;
+        // start mode (SYNC_START):
+        //   0 = lane-independent: each commanded lane starts as soon as its
+        //       own FIFO reaches watermark ("read lane N -> play lane N")
+        //   1 = sync start: every commanded lane ready -> same-cycle start
+        //       (4-lane phase aligned)
+        if (SYNC_START != 0 ? (|armed && (armed & ~ready) == '0)
+                            : ready[k]) begin
+          if (!halt)
+            started[k] <= 1'b1;
         end
 
         if (halt)

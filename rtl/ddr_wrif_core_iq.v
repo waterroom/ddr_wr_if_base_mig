@@ -52,7 +52,9 @@ module ddr_wrif_core_iq #(
   parameter integer ADDR_STEP       = 8,     // 相邻 beat 地址步进
   parameter integer BLOCK_BEATS     = 128,   // 单读块长度（UI beat 数）
   parameter integer FIFO_WR_DEPTH   = 256,   // 读回 FIFO 深度
-  parameter integer START_THRESH    = 1024   // 播放启动水位阈值
+  parameter integer START_THRESH    = 1024,  // 播放启动水位阈值
+  parameter integer SYNC_START      = 0      // 起播模式：0=逐路即播(默认)
+                                             //  1=4路等齐同步起播
 )(
   // ---- 公共时钟/复位 ----
   input  wire         ui_clk,               // MIG 用户接口时钟
@@ -386,6 +388,7 @@ module ddr_wrif_core_iq #(
   iq_4x300_out #(.UI_DATA_WIDTH(UI_DATA_WIDTH),
                  .FIFO_WR_DEPTH(FIFO_WR_DEPTH),
                  .START_THRESH(START_THRESH),
+                 .SYNC_START(SYNC_START),
                  .LANES(4))
   u_iq (
     .ui_clk         (ui_clk),
