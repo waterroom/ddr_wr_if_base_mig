@@ -127,6 +127,7 @@ module iq_4x300_out #(
 
   // ---- per-lane control ----
   logic [LANES-1:0]      started;
+  logic [LANES-1:0]      armed;     // armed: lanes with a read command issued
   logic [LANES-1:0]      fin_pend;
   logic [LANES-1:0]      lane_done_q;
   logic [LANES-1:0]      iq_err_r;
@@ -135,6 +136,7 @@ module iq_4x300_out #(
   always_ff @(posedge iq_clk) begin
     if (iq_rst) begin
       started     <= '0;
+      armed       <= '0;
       fin_pend    <= '0;
       lane_done_q <= '0;
       iq_err_r    <= '0;
@@ -161,10 +163,17 @@ module iq_4x300_out #(
           started[k]     <= 1'b0;
         end
 
-        // per-lane start: FIFO 水位就绪即播（无外部 iq_sync 启动门）。
-        // 读指令下发 -> 读回 FIFO 满 -> 自动起播。
-        if (ready[k] && !halt)
+        // armed: set on read-command toggle edge, cleared at frame done
+        if (cmd_new_iq[k])
+          armed[k] <= 1'b1;
+        if (lane_done_q[k])
+          armed[k] <= 1'b0;
+
+        // start: every commanded lane's FIFO at watermark -> sync start
+        // (4-lane aligned; un-commanded lanes never block)
+        if (|armed && (armed & ~ready) == '0 && !halt) begin
           started[k] <= 1'b1;
+        end
 
         if (halt)
           started[k] <= 1'b0;
