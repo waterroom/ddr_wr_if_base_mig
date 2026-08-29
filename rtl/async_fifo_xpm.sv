@@ -31,8 +31,8 @@ module async_fifo_xpm #(
   output var logic [31:0]                     rd_data_count
 );
 
-  // "1707" 使能 data_valid + prog_full/prog_empty + 写/读侧数据计数。
-  localparam string ADV_FEAT = "1707";
+ 
+//  localparam string ADV_FEAT = "1707";
 
   logic [WR_CNT_W-1:0] wr_count_int;
   logic [RD_CNT_W-1:0] rd_count_int;
@@ -53,7 +53,7 @@ module async_fifo_xpm #(
     .READ_MODE           ("std"),
     .RELATED_CLOCKS      (0),
     .SIM_ASSERT_CHK      (0),
-    .USE_ADV_FEATURES    (ADV_FEAT),
+    .USE_ADV_FEATURES    ("1707"), // "1707" 使能 data_valid + prog_full/prog_empty + 写/读侧数据计数。
     .WAKEUP_TIME         (0),
     .WRITE_DATA_WIDTH    (WRITE_DATA_WIDTH),
     .WR_DATA_COUNT_WIDTH (WR_CNT_W)

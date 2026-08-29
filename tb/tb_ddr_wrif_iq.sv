@@ -307,15 +307,20 @@ module tb_ddr_wrif_iq;
 
   // Verify `count` consecutive samples of one lane (already in valid stream).
   task automatic verify_lane(input int lane, input int start_idx, input int count);
+    // 首样本沿对齐：播放为"水位就绪即播"（无 iq_sync 门），必须在读帧发出后、
+    // 播放开始前调用本任务；此处等待 lane valid 的 0->1 上升沿即为样本 start_idx。
+    @(posedge iq_clk);
+    while (iq_valid[lane]) @(posedge iq_clk);        // 等低（帧未开始的窗口）
+    while (!iq_valid[lane]) @(posedge iq_clk);       // 等首沿（样本 0 拍）
     for (int n = 0; n < count; n++) begin
       logic [31:0] exp;
       exp = ((start_idx + n) * 4 + lane) & 32'hFFFFFFFF;
-      // consume exactly one iq_clk edge per sample and compare post-NBA:
-      // with a continuous valid stream, wait_valid() returns without an edge
-      // and samples the already-advanced word (classic off-by-one).
-      @(posedge iq_clk);
-      if (!iq_valid[lane])
-        while (!iq_valid[lane]) @(posedge iq_clk);
+      // 首拍已由对齐段定位；后续每样本推进一拍，帧中 gap 则等待恢复
+      if (n > 0) begin
+        @(posedge iq_clk);
+        if (!iq_valid[lane])
+          while (!iq_valid[lane]) @(posedge iq_clk);
+      end
       if (u_dut.iq_out[lane] !== exp)
         check($sformatf("lane%0d sample%0d (got %08h exp %08h)",
                         lane, start_idx+n, u_dut.iq_out[lane], exp), 1'b0);
@@ -324,10 +329,16 @@ module tb_ddr_wrif_iq;
 
   // Verify all 4 lanes are valid on the same cycle and data matches.
   task automatic verify_all_lanes(input int start_idx, input int count);
+    // 首样本沿对齐（同 verify_lane）：等 4 路 valid 首次同时拉高的那一拍。
+    @(posedge iq_clk);
+    while (u_dut.iq_valid === 4'hF) @(posedge iq_clk);   // 等低
+    while (u_dut.iq_valid !== 4'hF) @(posedge iq_clk);   // 等首沿（样本 0 拍）
     for (int n = 0; n < count; n++) begin
-      @(posedge iq_clk);
-      if (u_dut.iq_valid !== 4'hF)
-        while (u_dut.iq_valid !== 4'hF) @(posedge iq_clk);
+      if (n > 0) begin
+        @(posedge iq_clk);
+        if (u_dut.iq_valid !== 4'hF)
+          while (u_dut.iq_valid !== 4'hF) @(posedge iq_clk);
+      end
       if (u_dut.iq_valid !== 4'hF)
         check("4-lane same-cycle valid", 1'b0);
       for (int l = 0; l < 4; l++) begin
@@ -375,8 +386,6 @@ module tb_ddr_wrif_iq;
     send_write_frame(64'h0000_0000_0000_1000, 512, 0);  // 4KB = 1024 samples
     #2_000_000;
     send_read_frame(64'h0000_0000_0000_1000, 64'd4096, 0, 64'd0, 64'd1);
-    wait_all_ready(4'b0001);
-    pulse_sync();
     verify_lane(0, 0, 1024);
     check("case1 lane0 data", 1'b1);
     $display("[%0t] case1 PASS", $time);
@@ -390,8 +399,6 @@ module tb_ddr_wrif_iq;
     #3_000_000;
     for (int l = 0; l < 4; l++)
       send_read_frame(64'h0000_0000_0000_2000 + l*64'h4000, 64'd4096, l, 64'd0, 64'd1);
-    wait_all_ready();
-    pulse_sync();
     verify_all_lanes(0, 1024);
     check("case2 4-lane data + same-cycle valid", 1'b1);
     $display("[%0t] case2 PASS", $time);
@@ -401,8 +408,6 @@ module tb_ddr_wrif_iq;
     send_write_frame(64'h0000_0000_0000_6000, 1200, 0);  // 9600B = 2400 samples
     #3_000_000;
     send_read_frame(64'h0000_0000_0000_6000, 64'd9600, 0, 64'd0, 64'd1);
-    wait_all_ready(4'b0001);
-    pulse_sync();
     verify_lane(0, 0, 2400);
     check("case3 partial-block data", 1'b1);
     $display("[%0t] case3 PASS", $time);
@@ -424,8 +429,6 @@ module tb_ddr_wrif_iq;
       #8_000_000;
       for (int l = 0; l < 4; l++)
         send_read_frame(base[l], CASE4_BYTES, l, 64'd0, 64'd1);
-      wait_all_ready();
-      pulse_sync();
       verify_all_lanes(0, CASE4_BYTES/4);
       check("case4 bank/row data", 1'b1);
       $display("[%0t] case4 PASS", $time);
@@ -436,8 +439,6 @@ module tb_ddr_wrif_iq;
     send_write_frame(64'h0000_0000_0008_0000, 1280, 0); // 10KB = 2560 samples
     #3_000_000;
     send_read_frame(64'h0000_0000_0008_0000, 64'd10240, 0, 64'd0, 64'd1);
-    wait_all_ready(4'b0001);
-    pulse_sync();
     verify_lane(0, 0, 2560);    // >2*tREFI(15.6us) at 10KB stream
     check("case5 refresh no underrun", !(|iq_err));
     $display("[%0t] case5 PASS", $time);
@@ -511,8 +512,6 @@ module tb_ddr_wrif_iq;
       for (int l = 0; l < 4; l++)
         send_read_frame(64'h0000_0000_0010_0000 + l*64'h400000,
                         bytes_per_lane, l, 64'd0, 64'd1);
-      wait_all_ready();
-      pulse_sync();
       verify_all_lanes(0, bytes_per_lane/4);
       check("case8 long run no underrun/overflow", !(|iq_err) && !(|iq_overflow));
       $display("[%0t] case8 PASS", $time);
@@ -531,8 +530,6 @@ module tb_ddr_wrif_iq;
     send_read_frame(64'h0000_0000_0020_4000, 64'd8192, 1, 64'd1, 64'd1);
     send_read_frame(64'h0000_0000_0020_8000, 64'd4096, 2, 64'd0, 64'd1);
     send_read_frame(64'h0000_0000_0020_C000, 64'd8192, 3, 64'd0, 64'd1);
-    wait_all_ready();
-    pulse_sync();
     verify_all_lanes(0, 64);        // all 4 active for first 64 samples
     // lane2 finishes at 64 samples -> lane_done, no underrun
     wait (lane_done[2]);
@@ -573,8 +570,6 @@ module tb_ddr_wrif_iq;
     send_write_frame(64'h0000_0000_0022_0000, 512, 3);
     #2_000_000;
     send_read_frame(64'h0000_0000_0022_0000, 64'd4096, 3, 64'd0, 64'd1);
-    wait_all_ready(4'b1000);
-    pulse_sync();
     verify_lane(3, 0, 256);
     check("case11 sync after ready works", 1'b1);
     $display("[%0t] case11 PASS", $time);
