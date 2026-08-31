@@ -94,10 +94,10 @@ module wr_path_iq #(
       num_beats_l    <= '0;
     end else begin
       state <= state_n;
+      num_beats_l <= num_beats - 1'b1;   // per-cycle pre-subtract
       case (state)
         WR_IDLE: ;
 
-        num_beats_l <= num_beats - 1'b1;   // per-cycle pre-subtract
         WR_CMD_WAIT: begin
           if (wr_cmd_valid) begin
             len_r          <= wr_cmd_dout[127:64];
