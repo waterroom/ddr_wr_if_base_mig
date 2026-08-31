@@ -55,20 +55,45 @@ module rd_path_iq #(
   logic [31:0] data_cnt;
   logic        issue_started;   // first accept of the current block
   logic        room_ok;
+  // ---- timing opt: per-block invariants pre-registered (keep comb depth low)
+  logic        room_ok_q;    // (rd_fifo_count+block_beats)<=depth, 1-cycle old
+  logic [31:0] blk_last;     // block_beats - 1, pre-subtracted
+  logic        last_blk_q;   // (remaining == block_beats), constant within block
+  logic        more_blk_q;   // (remaining >  block_beats), constant within block
 
-  assign room_ok = (rd_fifo_count + block_beats) <= FIFO_WR_DEPTH;
+  // room decision pre-registered: removes 32b add+compare from rd_req path
+  always_ff @(posedge ui_clk) begin
+    if (ui_rst) room_ok_q <= 1'b0;
+    else        room_ok_q <= (rd_fifo_count + block_beats) <= FIFO_WR_DEPTH;
+  end
+  assign room_ok = room_ok_q;
 
   assign rd_cmd_rd_en = (state == RD_IDLE) && !rd_cmd_empty && init_calib_complete;
   assign rd_addr      = addr_r[ADDR_BASE_SHIFT +: 29] + (cmd_cnt * ADDR_STEP);
   assign rd_req       = (state == RD_REQ_BLOCK) && room_ok;
   assign rd_blk_beats = block_beats;
   assign rd_done      = (state == RD_WAIT_DRAIN) && app_rd_data_valid &&
-                        (data_cnt == (block_beats - 1'b1));
-  assign lane_finish  = rd_done && (remaining == block_beats) && (ctrl_r[0] == 1'b0);
+                        (data_cnt == blk_last);
+  assign lane_finish  = rd_done && last_blk_q && (ctrl_r[0] == 1'b0);
 
   always_comb begin
     block_beats = (remaining > BLOCK_BEATS) ? BLOCK_BEATS : remaining;
   end
+
+  // per-block invariants (constant within a block): register once per cycle
+  logic [31:0] blk_last_q;
+  always_ff @(posedge ui_clk) begin
+    if (ui_rst) begin
+      blk_last_q <= '0;
+      last_blk_q <= 1'b0;
+      more_blk_q <= 1'b0;
+    end else begin
+      blk_last_q <= block_beats - 1'b1;
+      last_blk_q <= (remaining == block_beats);
+      more_blk_q <= (remaining > block_beats);
+    end
+  end
+  assign blk_last = blk_last_q;
 
   always_ff @(posedge ui_clk) begin
     if (ui_rst) begin
@@ -110,13 +135,13 @@ module rd_path_iq #(
           // was accepted (earlier valid beats belong to the previously
           // granted lane and must not pollute this block's drain count).
           if (issue_started && app_rd_data_valid &&
-              (data_cnt != (block_beats - 1'b1)))
+              (data_cnt != blk_last))
             data_cnt <= data_cnt + 1'b1;
         end
 
         RD_WAIT_DRAIN: begin
           if (app_rd_data_valid) begin
-            if (data_cnt == (block_beats - 1'b1)) begin
+            if (data_cnt == blk_last) begin
               cmd_cnt  <= '0;
               data_cnt <= '0;
               issue_started <= 1'b0;
@@ -146,12 +171,12 @@ module rd_path_iq #(
                                  ? RD_IDLE : RD_REQ_BLOCK)
                               : RD_CMD_WAIT;
       RD_REQ_BLOCK: state_n = (rd_req && rd_accept)
-                              ? ((cmd_cnt == (block_beats - 1'b1)) ? RD_WAIT_DRAIN
+                              ? ((cmd_cnt ==  blk_last) ? RD_WAIT_DRAIN
                                                                   : RD_REQ_BLOCK)
                               : RD_REQ_BLOCK;
       RD_WAIT_DRAIN: state_n = app_rd_data_valid
                               ? ((data_cnt == (block_beats - 1'b1))
-                                 ? (((remaining > block_beats) || ctrl_r[0]) ? RD_REQ_BLOCK
+                                 ? ((more_blk_q || ctrl_r[0]) ? RD_REQ_BLOCK
                                                                             : RD_IDLE)
                                  : RD_WAIT_DRAIN)
                               : RD_WAIT_DRAIN;
