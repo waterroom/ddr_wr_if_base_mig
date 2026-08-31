@@ -61,6 +61,7 @@ module wr_path_iq #(
 
   logic [UI_DATA_WIDTH-1:0] beat_buf [0:MAX_BEATS-1];
 
+  logic [31:0] num_beats_l;   // num_beats - 1 (pre-subtracted, path opt)
   logic [31:0] rd_req_idx;
   logic [31:0] fill_word_idx;
   logic [2:0]  fill_sub_idx;
@@ -77,7 +78,7 @@ module wr_path_iq #(
   assign app_wdf_mask  = {WDF_MASK_WIDTH{1'b0}};
 
   assign wr_done = (state == WR_STRM) && app_wdf_wren && app_wdf_rdy &&
-                   (strm_idx == (num_beats - 1'b1));
+                   (strm_idx == num_beats_l);
 
   always_ff @(posedge ui_clk) begin
     if (ui_rst) begin
@@ -90,11 +91,13 @@ module wr_path_iq #(
       fill_word_idx  <= '0;
       fill_sub_idx   <= '0;
       strm_idx       <= '0;
+      num_beats_l    <= '0;
     end else begin
       state <= state_n;
       case (state)
         WR_IDLE: ;
 
+        num_beats_l <= num_beats - 1'b1;   // per-cycle pre-subtract
         WR_CMD_WAIT: begin
           if (wr_cmd_valid) begin
             len_r          <= wr_cmd_dout[127:64];
@@ -146,7 +149,7 @@ module wr_path_iq #(
       WR_FILL:      state_n = (fill_word_idx == num_data_words) ? WR_REQ : WR_FILL;
       WR_REQ:       state_n = wr_accept ? WR_STRM : WR_REQ;
       WR_STRM:      state_n = (app_wdf_wren && app_wdf_rdy)
-                               ? ((strm_idx == (num_beats - 1'b1)) ? WR_IDLE : WR_REQ)
+                               ? ((strm_idx == num_beats_l) ? WR_IDLE : WR_REQ)
                                : WR_STRM;
       default:      state_n = WR_IDLE;
     endcase
