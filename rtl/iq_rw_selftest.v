@@ -116,6 +116,12 @@ module iq_rw_selftest #(
   reg  [63:0] frame_addr;      // 当前帧地址（写=读同一地址空间）
   reg  [63:0] data_cnt;        // 数据字序号 g（0..511）
   reg  [15:0] gap_cnt;         // 写->读间隔计数
+  // 样本值必须用 32bit 中间量显式截断：data_cnt 为 64bit，直接写
+  // (((2*data_cnt)*4+lane) & 32'hFFFFFFFF) 的结果仍是 64bit（& 掩码不改变
+  // 操作数宽度），拼接成 128bit 后赋 64bit cmd_o 会截断为低 64bit，
+  // 导致奇样本(高 32bit)恒 0。
+  wire [31:0] smp_even = {2'b0, data_cnt[28:0], 1'b0} * 4 + {30'b0, lane};
+  wire [31:0] smp_odd  = ({2'b0, data_cnt[28:0], 1'b0} + 32'd1) * 4 + {30'b0, lane};
 
   always @(posedge srio_clk) begin
     if (srio_rst) begin
@@ -169,10 +175,7 @@ module iq_rw_selftest #(
           end else if (widx < 10'd7 + DATA_WORDS + 1) begin
             // W8..：数据字 {奇样本, 偶样本}，样本 n = n*4 + lane
             // widx 8..(7+DATA_WORDS)，共 DATA_WORDS(=512) 个字，与帧头声明一致
-            cmd_o     <= {
-              (((2*data_cnt+1)*4 + lane) & 32'hFFFFFFFF),
-              (((2*data_cnt)*4   + lane) & 32'hFFFFFFFF)
-            };
+            cmd_o     <= {smp_odd, smp_even};   // {奇样本(高32), 偶样本(低32)}
             cmd_vld_o <= 1'b1;
             data_cnt  <= data_cnt + 64'd1;
             widx      <= widx + 10'd1;
